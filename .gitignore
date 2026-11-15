@@ -1,0 +1,16 @@
+# pliki gry i wyniki budowania - NIE wrzucac do repozytorium
+*.EXE
+*.exe
+*.LMX
+*.LOG
+log.txt
+WORLDS/
+SFX/
+AMBIENT/
+DEMOS/
+JINGLES/
+MUSIC/
+GAME.TXT
+GAME_ORIG.TXT
+build/
+__pycache__/

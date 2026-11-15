@@ -1,0 +1,180 @@
+Lomax Plus v0.6 - Herbaciarz
+============================
+
+Instalacja:
+  1. Zainstaluj Pythona 3 (python.org) - albo uzyj latki IPS (nizej).
+  2. Uruchom:  python patch.py "C:\sciezka\do\gry\Lomax"
+     (albo skopiuj zawartosc repozytorium do folderu gry i kliknij patch.bat).
+  3. Powstanie LOMAX_PLUS.EXE - uruchamiaj go zamiast LOMAX.EXE.
+     Oryginalny LOMAX.EXE zostaje bez zmian; GAME.TXT dostaje jezyk Polski
+     (kopia oryginalu: GAME_ORIG.TXT).
+  Bez Pythona: patch\lomax-plus.ips nalozony programem Floating IPS / Lunar IPS
+  na KOPIE LOMAX.EXE (nazwij wynik LOMAX_PLUS.EXE). Dziala na obu wersjach.
+  (IPS daje tylko EXE - jezyk Polski w GAME.TXT dodaje patch.py.)
+  Obslugiwane LOMAX.EXE (1997-04-03):
+    9a057d3cf9f8deac1949fb6ac477379b - wydanie z polskim instalatorem
+    83a7d4413ce950e9b5e96025bf1313c0 - wydanie angielskie
+
+NOWE w 0.6
+- Grafika > Render: VULKAN (obok GDI, DirectDraw i OpenGL). VSync (FIFO),
+  wymaga karty/sterownika z Vulkanem (32-bit sterownik jest w kazdym
+  sterowniku NVIDIA/AMD/Intel z obsluga Vulkana).
+- Filtry na karcie graficznej (shadery) w OpenGL i Vulkan:
+  * LINIE (Scanlines) - jasnosc linii zalezna od jasnosci obrazu,
+  * CRT - wygiety ekran, linie jak w kineskopie, maska RGB, winieta,
+  * OSTRE (Sharp bilinear) - NOWY filtr: rowne, ostre piksele przy
+    dowolnym rozmiarze okna/ekranu, bez schodkow i rozmycia.
+  Scale2x dalej liczy procesor. W GDI/DirectDraw filtry dzialaja jak
+  dotad na procesorze (OSTRE = powiekszenie o cala wielokrotnosc +
+  wygladzanie).
+- Jesli OpenGL/Vulkan nie ruszy, gra przechodzi na GDI i pokazuje
+  komunikat; szczegoly w LOMAX_PLUS.LOG (nazwa karty, wersja API).
+- Zrodla shaderow: shader_core.glsl (wspolny dla OpenGL i Vulkan),
+  tools\gen_shaders.py (kompiluje do SPIR-V i GLSL 1.20).
+- Nowa nazwa: Lomax Plus (wczesniej Lomax Widescreen); instalacja latka
+  patch.py zamiast gotowego EXE.
+
+NOWE w 0.5.7
+- Grafika > Render: OPENGL (trzecia opcja obok GDI i DirectDraw).
+  Obraz idzie na karte graficzna jako tekstura, karta go skaluje
+  i wyswietla z synchronizacja pionowa (VSync). Wygladzanie dziala na
+  karcie (filtrowanie dwuliniowe). Licznik FPS i komunikaty wpisywane
+  w obraz. Jesli OpenGL nie ruszy, gra sama wraca do GDI (wpis w logu).
+- Przelaczanie renderu dziala w locie (menu w grze albo Graphic > Render).
+
+NOWE w 0.5.6
+- Grafika > Render: GDI albo DirectDraw (VSync - czeka na odswiezenie
+  monitora przed wyswietleniem klatki; mniej rwania obrazu).
+  Wygladzanie (Smooth) dziala w trybie GDI; w DirectDraw skalowanie robi
+  sterownik karty.
+- Grafika > Rowne piksele (Integer scaling): obraz powiekszany tylko
+  o cala wielokrotnosc (2x, 3x...), reszta to czarne pasy - piksele zawsze
+  rowne. Tez w menu Graphic > Scale.
+- Pelny ekran zapamietywany - gra uruchomi sie od razu na pelnym ekranie.
+- Przyciski pada do ustawienia: menu w grze > PRZYCISKI PADA... (albo
+  Controls > Set Gamepad buttons...). Wybierz akcje (skok, strzal, akcja,
+  helm, bieg, wybor, menu), wcisnij X i nacisnij nowy przycisk na padzie
+  (5 s, Esc/Kolko anuluje). Gdy przycisk byl juz przypisany do innej akcji,
+  akcje zamieniaja sie przyciskami. DOMYSLNE przywraca uklad z PSX.
+  Menu w grze uzywa tych przypisan (zatwierdz = skok, wstecz = strzal).
+- Zapis stanu:
+  * w menu przy slocie data i godzina zapisu albo PUSTY;
+  * AUTOZAPIS przy wyjsciu z gry (gdy jestes na planszy) - wczytasz go
+    z menu w grze (AUTOZAPIS) albo Save State > Load Autosave, po wejsciu
+    na te sama plansze;
+  * stan wczytuje sie tez po ponownym uruchomieniu gry.
+
+NOWE w 0.5.5
+- Okienka podpowiedzi: wiekszy odstep miedzy liniami (10 px zamiast 8),
+  ramka dopasowuje sie do tekstu; w 16:9 okienko na srodku ekranu.
+- Menu w grze: Proporcje i Skala tez w podmenu GRAFIKA.
+
+NOWE w 0.5.4
+- Menu w grze: Filtr, Wygladzanie, Licznik FPS i Pelny ekran przeniesione
+  do podmenu GRAFIKA... (Kolko/Esc albo POWROT wraca do glownego menu).
+
+NOWE w 0.5.3
+- Menu w grze: pozycja Jezyk (Polski / Francais / Deutsch / Italiano /
+  Espanol), zmiana od razu lewo/prawo.
+
+NOWE w 0.5.2 - MENU W GRZE
+- Start na padzie (albo F1 na klawiaturze) otwiera menu narysowane jak okienka
+  gry (ramka, font gry z polskimi literami, polprzezroczyste tlo). Gra jest
+  wtedy zatrzymana (bez napisu PAUZA).
+- Pozycje: Wznow gre, Grafika... (Proporcje, Skala, Filtr, Wygladzanie,
+  Licznik FPS, Pelny ekran), Sterowanie, Pauza w tle, Jezyk, Slot zapisu, Zapisz stan,
+  Wczytaj stan, Klawisze..., Wyjdz z gry.
+- Pad: gora/dol - wybor, lewo/prawo - zmiana wartosci, X - zatwierdz,
+  Kolko albo Start - zamknij. Klawiatura: strzalki, Enter, Esc/F1.
+- Start nie jest juz pauza gry - pauza = otwarte menu.
+- Napisy po polsku (jezyk Polski), w innych jezykach po angielsku.
+
+NOWE w 0.5
+Menu GRAPHIC (zamiast Options):
+- Screen Ratio: 4:3 (Original) / 16:9 (Widescreen) - klawisz F3.
+- Scale: 1x / 2x / 3x / 4x (domyslnie 2x). Okno mozna tez dowolnie
+  rozciagnac - obraz zachowuje proporcje (czarne pasy).
+- Filter: None / Scanlines / CRT (linie + maska RGB) / Scale2x / Sharp (od 0.6).
+- Smooth: wygladzanie przy skalowaniu (wl./wyl.).
+- Show FPS: licznik klatek w lewym gornym rogu.
+- Fullscreen (F4 lub Alt+Enter): pelny ekran bez ramki w rozdzielczosci
+  pulpitu, z czarnymi pasami. Esc - powrot do okna.
+Menu CONTROLS:
+- Keyboard > Set Keyboard options... - okno Properties otwiera sie od razu
+  na zakladce Controls.
+- Set Controller: Keyboard / Controller (Gamepad). Z padem dziala tez
+  klawiatura. Przyciski jak w wersji na PlayStation (od 0.5.1):
+    krzyzak lub lewa galka - ruch
+    X (dolny)        - skok, 2x szybko - obrot
+    Kolko (prawy)    - strzal (rzut helmem)
+    Kwadrat (lewy)   - akcja / uzycie umiejetnosci
+    Trojkat (gorny)  - dodatkowy helm
+    R1               - bieg
+    Select           - wybor umiejetnosci
+    Start            - menu w grze (od 0.5.2)
+    prawa galka gora/dol - patrz w gore/w dol (dodatek)
+  Pad Xbox: A/B/X/Y w tych samych miejscach (A = skok, B = strzal,
+  X = akcja, Y = helm, RB = bieg, Back = Select). DualShock 4 / DualSense
+  podlaczony bez programow posrednich jest rozpoznawany automatycznie
+  (wpis "Pad: ..." w LOMAX_PLUS.LOG).
+- Pause when inactive: pauza po przejsciu do innego okna (jak w oryginale);
+  odznaczone - gra dziala dalej w tle.
+Menu SAVE STATE:
+- Save State F5 / Load State F9, Slot 1-4.
+  Pliki SAVESTATE_1..4.LMX w folderze gry. Stan wczytuje sie na tej samej
+  planszy, na ktorej zostal zapisany (inaczej gra pokaze komunikat).
+  Dziala w trakcie gry; komunikaty pojawiaja sie na dole obrazu.
+16:9:
+- HUD rozciagniety na szerokosc ekranu: zycia, ramka przedmiotu i monety
+  na srodku, licznik Lorockow przy prawej krawedzi.
+Klawisze funkcyjne:
+  F3 proporcje, F4 pelny ekran, F5 zapis stanu, F9 wczytanie stanu.
+  Stare F5-F8 gry (rozmiar okna / tryby pelnoekranowe) zastapione przez menu.
+  Esc w oknie - wyjscie z gry (jak w oryginale).
+Ustawienia zapisuja sie w rejestrze gry (HKCU\Software\Psygnosis\Lomax\Settings).
+Zrodla: katalog src\ (mod.c, font.c, gl.c, vk.c, cdmusic.c, log.c, shader_core.glsl),
+  narzedzia: tools\ (build.py, lomax_wide.py, gen_shaders.py, make_patch.py).
+
+NOWE w 0.4
+- Polskie znaki w foncie gry: A C E L N O S Z Z z ogonkami/kreskami
+  (dorysowywane w locie, dzialaja w kazdej glebi kolorow).
+- GAME.TXT: tlumaczenie z Twojej polskiej wersji z przywroconymi ogonkami,
+  bez BOM (to on przesuwal pierwszy wiersz), przetlumaczone resztki po angielsku.
+  Plik w kodowaniu Windows-1250.
+- Okienko podpowiedzi Lorocka: ciemne polprzezroczyste tlo (dither 75%)
+  zamiast szarego prostokata - czytelne w kazdym trybie.
+- 16:9: naprawione smugi/rozmazania po prawej (duze sprite'y, liscie, zamek),
+  woda i chmury na ekranie tytulowym siegaja do prawej krawedzi,
+  generatory obiektow startuja za nowa krawedzia.
+Z poprzednich: Options 4:3/16:9 w locie, gra bez plyty, muzyka z MUSIC\TRACKnn,
+  "Polski" w menu Language, poprawka wyjscia z poziomu.
+
+NOWE w 0.4.1 - LOGI
+- LOMAX_PLUS.LOG (folder gry): start, tryb ekranu, Direct3D tak/nie, glebia,
+  przelaczenia 4:3/16:9, muzyka (ktora sciezka / brak pliku), budowa polskich
+  liter, a przy AWARII: kod bledu, adres, rejestry i kawalek stosu.
+- log.txt: wbudowany log gry (tryby ekranu, otwierane pliki) - wlaczany automatycznie.
+Przy zgloszeniu bledu wyslij oba pliki.
+
+NOWE w 0.4.2 (16:9)
+- Napisy PAUZA / RUSZAJ!!! itd. na srodku ekranu.
+- Ekran tytulowy: logo, "A GAME BY...", PRESS BUTTON TO START i COPYRIGHT
+  wysrodkowane; naprawiona dziura ze smugami w prawym gornym rogu na poczatku
+  intro (gra odrzucala duze sprite'y dalej niz 520 px od lewej krawedzi).
+- Warstwy paralaksy przesuwane tak, by szeroki ekran nie wychodzil poza ich grafike.
+
+NOWE w 0.4.4
+- 16:9: naprawione rozmazane pasy przy galeziach (i innych duzych
+  odbitych poziomo sprite'ach) wjezdzajacych z prawej krawedzi ekranu
+  (3 miejsca w kodzie: zwykle, skalowane i duze sprite'y).
+- 16:9: obiekty zlozone z wielu czesci nie znikaja przedwczesnie z prawej.
+
+NOWE w 0.4.3
+- Okienko Lorocka: jednolite, polprzezroczyste ciemne tlo na cala ramke
+  (przyciemnianie obrazu tuz przed wyswietleniem, ramka i tekst na wierzchu).
+- Ekran "GRASZ DALEJ?" w 16:9: calosc wysrodkowana, KREDYTY przy prawej
+  krawedzi, Lomax nie wychodzi poza podloge.
+- Ogolnie: plansze wezsze niz ekran 16:9 sa wysrodkowane.
+- Zaciety klawisz po smierci/restarcie poziomu: gdy gra traci dostep do
+  klawiatury (DirectInput), stan klawiszy jest czyszczony.
+- Poprawka wewnetrzna: kod dodatkow nie nachodzi juz na bufor rysowania.
