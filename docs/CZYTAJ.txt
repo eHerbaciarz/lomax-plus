@@ -2,6 +2,11 @@ Lomax Plus v0.6.1 - Herbaciarz
 ==============================
 
 Instalacja:
+  Najprosciej: uruchom LomaxPlus-0.6.1-Setup.exe, wskaz folder z gra
+  (ten z LOMAX.EXE) i kliknij Zainstaluj. Powstanie LOMAX_PLUS.EXE, polski
+  GAME.TXT (kopia: GAME_ORIG.TXT), skrot "Lomax Plus" na pulpicie i w menu
+  Start oraz deinstalator (przywraca oryginalny GAME.TXT).
+  Inne sposoby:
   1. Zainstaluj Pythona 3 (python.org) - albo uzyj latki IPS (nizej).
   2. Uruchom:  python patch.py "C:\sciezka\do\gry\Lomax"
      (albo skopiuj zawartosc repozytorium do folderu gry i kliknij patch.bat).

@@ -30,6 +30,10 @@ def main():
     body = b''.join(struct.pack('<II', o, len(d)) + d for o, d in recs)
     hdr = b'LPP1' + hashlib.md5(dst).digest() + struct.pack('<IB', len(dst), len(KNOWN)) + b''.join(bytes.fromhex(m) for m in KNOWN)
     open(os.path.join(root, 'patch', 'lomax-plus.lpp'), 'wb').write(hdr + zlib.compress(body, 9))
+    # wersja bez kompresji i z CRC32 - dla instalatora (installer/patcher.c)
+    crcs = [0x060d6d79, 0x206f839a]   # CRC32 obu obslugiwanych LOMAX.EXE (te same wersje co KNOWN)
+    lpb = struct.pack('<4I', 0x3142504c, zlib.crc32(dst), len(dst), len(crcs)) + b''.join(struct.pack('<I', c) for c in crcs) + body
+    open(os.path.join(root, 'patch', 'lomax-plus.bin'), 'wb').write(lpb)
     # IPS (np. dla Floating IPS / Lunar IPS) - dziala na obu wersjach
     ips = bytearray(b'PATCH')
     for o, d in recs:

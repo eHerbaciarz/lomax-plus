@@ -33,6 +33,10 @@ Both produce the same `LOMAX_PLUS.EXE` (MD5 `a5ff0818d5ed9b3e3703d932cbfd3fa7`).
 
 ## Installation
 
+**Easiest:** run `LomaxPlus-<version>-Setup.exe` (from Releases), point it to the folder with the installed game (`LOMAX.EXE`) and click Install. It creates `LOMAX_PLUS.EXE`, adds the Polish language to `GAME.TXT` (backup `GAME_ORIG.TXT`), a **Lomax Plus** desktop shortcut, Start menu entries and an uninstaller (restores `GAME.TXT`).
+
+Alternatively, with Python:
+
 1. Install [Python 3](https://www.python.org/) (Windows: tick “Add to PATH”).
 2. Run `python patch.py "C:\path\to\Lomax"` – or copy this repository into the game folder and double-click `patch.bat`.
 3. Start **`LOMAX_PLUS.EXE`**. The original `LOMAX.EXE` is left untouched; `GAME.TXT` gets the Polish language (backup: `GAME_ORIG.TXT`).
@@ -55,6 +59,9 @@ Put the CD audio tracks into a `MUSIC` folder in the game directory as `TRACK02.
 Default gamepad layout (as on PlayStation): ✕ jump (double tap – spin), ○ shoot, □ action, △ helmet, R1 run, Select – choose ability.
 
 ## Building from source
+
+Installer (NSIS 3 + mingw): `sh installer/build_installer.sh 0.6.1` → `build/LomaxPlus-0.6.1-Setup.exe` (uses `patch/lomax-plus.bin` and the small `installer/patcher.c`).
+
 
 Needs Linux (or WSL) with: Python 3 + `pefile` + `capstone`, `nasm`, `i686-w64-mingw32` (gcc, ld, nm, objcopy), `glslangValidator`.
 
@@ -88,6 +95,6 @@ The Adventures of Lomax © 1996 Psygnosis. This is an unofficial fan project, no
 
 Nieoficjalny patch do **The Adventures of Lomax** (PC, 1996): obraz 16:9 i 16:10 (Steam Deck), polska wersja językowa, filtry CRT/linie/ostre liczone przez kartę (OpenGL/Vulkan), skalowanie, zapis stanu, obsługa pada i menu w grze. **Wymaga oryginalnej gry** – repozytorium nie zawiera plików gry.
 
-**Instalacja:** zainstaluj Pythona 3, uruchom `python patch.py "C:\ścieżka\do\gry"` (albo skopiuj repozytorium do folderu gry i kliknij `patch.bat`), potem uruchamiaj `LOMAX_PLUS.EXE`. Działa z obiema wersjami `LOMAX.EXE` (wydanie z polskim instalatorem i angielskie). Bez Pythona: `patch/lomax-plus.ips` nałożony programem Floating IPS na kopię `LOMAX.EXE`.
+**Instalacja:** najprościej instalatorem `LomaxPlus-<wersja>-Setup.exe` – wskazujesz folder z grą, a on tworzy `LOMAX_PLUS.EXE`, polski `GAME.TXT` i skrót **Lomax Plus** na pulpicie. Albo: zainstaluj Pythona 3, uruchom `python patch.py "C:\ścieżka\do\gry"` (albo skopiuj repozytorium do folderu gry i kliknij `patch.bat`), potem uruchamiaj `LOMAX_PLUS.EXE`. Działa z obiema wersjami `LOMAX.EXE` (wydanie z polskim instalatorem i angielskie). Bez Pythona: `patch/lomax-plus.ips` nałożony programem Floating IPS na kopię `LOMAX.EXE`.
 
 Pełny opis po polsku: [`docs/CZYTAJ.txt`](docs/CZYTAJ.txt) (kodowanie Windows-1250).
