@@ -72,20 +72,20 @@ void __cdecl lw_log_init(void) {
     p_wvsprintf = (wvsprintfA_t)I_GetProcAddress(u32, "wvsprintfA");
     p_tick = (GetTickCount_t)I_GetProcAddress(k32, "GetTickCount");
     t0 = p_tick ? p_tick() : 0;
-    raw_write("Lomax Plus v0.6 - log diagnostyczny\r\n", 37, 1);
+    raw_write("Lomax Plus v0.6.1 - log diagnostyczny\r\n", 39, 1);
     prev_filter = I_SetUEF((void *)crash_filter);
 }
 
 #define G_WIDE (*(int *)0x5be800)
 void __cdecl lw_startup_info(void) {
     lw_log("Start: tryb %s, okno %dx%d, jezyk %d, glebia %d bpp, %s",
-           G_WIDE ? "16:9 (424x240)" : "4:3 (320x240)",
+           G_WIDE == 1 ? "16:9 (424x240)" : G_WIDE == 2 ? "16:10 (384x240)" : "4:3 (320x240)",
            *(int *)0x461ce0, *(int *)0x461ce4, *(int *)0x464570, *(int *)0x461ce8,
            *(int *)0x461c64 ? "okno" : "pelny ekran");
     *(int *)0x461c68 = 1;   /* wlacz tez wbudowany log gry (log.txt) */
 }
 void __cdecl lw_display_info(const char *why, int ok) {
     lw_log("Ekran (%s): wynik %d, tryb %s, Direct3D %s, glebia %d bpp, okno %dx%d",
-           why, ok, G_WIDE ? "16:9" : "4:3", *(int *)0x469a00 ? "TAK" : "nie",
+           why, ok, G_WIDE == 1 ? "16:9" : G_WIDE == 2 ? "16:10" : "4:3", *(int *)0x469a00 ? "TAK" : "nie",
            *(int *)0x461ce8, *(int *)0x461ce0, *(int *)0x461ce4);
 }

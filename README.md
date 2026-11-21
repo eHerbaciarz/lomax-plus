@@ -1,6 +1,6 @@
 # Lomax Plus
 
-Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996): 16:9 widescreen, Polish translation, GPU shaders (CRT, scanlines, sharp) via OpenGL/Vulkan, scaling, save states, gamepad support and an in-game menu.
+Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996): 16:9 / 16:10 (Steam Deck) widescreen, Polish translation, GPU shaders (CRT, scanlines, sharp) via OpenGL/Vulkan, scaling, save states, gamepad support and an in-game menu.
 
 **Requires the original game.** This repository contains no game files – only the mod's own code, tools and a binary patch that is applied to your own `LOMAX.EXE`.
 
@@ -8,8 +8,8 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 
 ## Features
 
-- **16:9 widescreen** (424×240) or original **4:3**, switchable at runtime (F3). 4:3 stays identical to the original game.
-- HUD, hint boxes, pause, title and continue screens adjusted for 16:9.
+- **16:9** (424×240), **16:10** for Steam Deck (384×240) or original **4:3**, switchable at runtime (F3 cycles). 4:3 stays identical to the original game. On first start the ratio is chosen from the screen (1280×800 → 16:10).
+- HUD, hint boxes, pause, title and continue screens adjusted for the wide modes.
 - **Renderers:** GDI, DirectDraw, OpenGL, Vulkan (VSync in DirectDraw/OpenGL/Vulkan).
 - **Filters:** Scanlines, CRT (curvature, beam scanlines, RGB mask), Sharp bilinear (GPU shaders in OpenGL/Vulkan; CPU fallback), Scale2x.
 - Window scale 1x–4x, integer scaling, smoothing, borderless fullscreen (F4), FPS counter.
@@ -29,7 +29,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `df7f32b1b44a1b124fca568c181cee62`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `a5ff0818d5ed9b3e3703d932cbfd3fa7`).
 
 ## Installation
 
@@ -48,7 +48,7 @@ Put the CD audio tracks into a `MUSIC` folder in the game directory as `TRACK02.
 | Key | Action |
 |---|---|
 | F1 / Start | in-game menu |
-| F3 | 4:3 / 16:9 |
+| F3 | 4:3 → 16:9 → 16:10 |
 | F4, Alt+Enter | fullscreen (Esc leaves it) |
 | F5 / F9 | save / load state |
 
@@ -67,6 +67,10 @@ python3 tools/make_patch.py /path/to/original/LOMAX.EXE build/LOMAX_PLUS.EXE   #
 - `tools/lomax_wide.py` – list of 16:9 patch sites (4:3/16:9 values switched at runtime).
 - `tools/build.py` – assembles the hooks (nasm) and builds the patched EXE.
 
+## Steam Deck
+
+Add `LOMAX_PLUS.EXE` as a non-Steam game and run it with Proton. Recommended: Graphic → Screen Ratio 16:10, Fullscreen (F4), Render OpenGL or Vulkan with the Sharp or CRT filter. The gamepad works through Steam Input (Xbox layout).
+
 ## Known limitations
 
 - A save state can be loaded only on the same level it was saved on (load the level first).
@@ -82,7 +86,7 @@ The Adventures of Lomax © 1996 Psygnosis. This is an unofficial fan project, no
 
 ## Po polsku
 
-Nieoficjalny patch do **The Adventures of Lomax** (PC, 1996): obraz 16:9, polska wersja językowa, filtry CRT/linie/ostre liczone przez kartę (OpenGL/Vulkan), skalowanie, zapis stanu, obsługa pada i menu w grze. **Wymaga oryginalnej gry** – repozytorium nie zawiera plików gry.
+Nieoficjalny patch do **The Adventures of Lomax** (PC, 1996): obraz 16:9 i 16:10 (Steam Deck), polska wersja językowa, filtry CRT/linie/ostre liczone przez kartę (OpenGL/Vulkan), skalowanie, zapis stanu, obsługa pada i menu w grze. **Wymaga oryginalnej gry** – repozytorium nie zawiera plików gry.
 
 **Instalacja:** zainstaluj Pythona 3, uruchom `python patch.py "C:\ścieżka\do\gry"` (albo skopiuj repozytorium do folderu gry i kliknij `patch.bat`), potem uruchamiaj `LOMAX_PLUS.EXE`. Działa z obiema wersjami `LOMAX.EXE` (wydanie z polskim instalatorem i angielskie). Bez Pythona: `patch/lomax-plus.ips` nałożony programem Floating IPS na kopię `LOMAX.EXE`.
 

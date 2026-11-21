@@ -1,5 +1,5 @@
-Lomax Plus v0.6 - Herbaciarz
-============================
+Lomax Plus v0.6.1 - Herbaciarz
+==============================
 
 Instalacja:
   1. Zainstaluj Pythona 3 (python.org) - albo uzyj latki IPS (nizej).
@@ -14,6 +14,16 @@ Instalacja:
   Obslugiwane LOMAX.EXE (1997-04-03):
     9a057d3cf9f8deac1949fb6ac477379b - wydanie z polskim instalatorem
     83a7d4413ce950e9b5e96025bf1313c0 - wydanie angielskie
+
+NOWE w 0.6.1
+- Proporcje 16:10 dla Steam Decka (384x240 - na ekranie 1280x800 obraz
+  wypelnia caly ekran). Graphic > Screen Ratio > 16:10 (Steam Deck),
+  w menu gry Grafika > Proporcje albo F3 (4:3 -> 16:9 -> 16:10).
+- Przy pierwszym uruchomieniu proporcje dobierane wg ekranu
+  (ekran 16:10, np. Steam Deck -> 16:10, inne -> 16:9).
+- Steam Deck: dodaj LOMAX_PLUS.EXE jako gre spoza Steam (Proton),
+  polecane: 16:10, pelny ekran (F4), render OpenGL/Vulkan, filtr OSTRE
+  albo CRT. Pad przez Steam Input (uklad Xbox).
 
 NOWE w 0.6
 - Grafika > Render: VULKAN (obok GDI, DirectDraw i OpenGL). VSync (FIFO),

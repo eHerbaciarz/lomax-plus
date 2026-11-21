@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location('lw', os.path.join(TOOLS, 'lomax_w
 lw = importlib.util.module_from_spec(spec); spec.loader.exec_module(lw)
 
 SRC = sys.argv[1]; DST = sys.argv[2]; W = 424
+WIDTHS = (424, 384)   # tryby: 1 = 16:9, 2 = 16:10 (Steam Deck)
 IB = 0x400000
 buf = bytearray(open(SRC, 'rb').read())
 assert hashlib.md5(buf).hexdigest() in lw.KNOWN_MD5
@@ -22,30 +23,37 @@ off = lambda va: pe.get_offset_from_rva(va - IB)
 # --- permanent fix: desktop bit depth check ---
 buf[off(0x4079a4)] = 0xEB
 
-# --- build toggle table from v0.1 patch list ---
-imm, raw = lw.build_patch_list(W)
-entries = []
-for va, old, new, desc in imm:
-    o = off(va); window = bytes(buf[o:o+10])
-    for w in (4, 2):
-        fmt = '<I' if w == 4 else '<H'
-        ob = struct.pack(fmt, old); p = window.rfind(ob)
-        if p > 0:
-            entries.append((va + p, ob, struct.pack(fmt, new))); break
-    else:
-        raise SystemExit(f'imm not found {va:#x}')
-for va, old, new, desc in raw:
-    if va == 0x461ce0:      # window client width: handled by code
-        continue
-    assert bytes(buf[off(va):off(va)+len(old)]) == old, hex(va)
-    assert len(old) == len(new)
-    entries.append((va, old, new))
+# --- tabela przelaczania: wartosci dla 4:3 / 16:9 / 16:10 ---
+def table_entries(Wx):
+    imm, raw = lw.build_patch_list(Wx)
+    ent = []
+    for va, old, new, desc in imm:
+        o = off(va); window = bytes(buf[o:o+10])
+        for w in (4, 2):
+            fmt = '<I' if w == 4 else '<H'
+            ob = struct.pack(fmt, old); p = window.rfind(ob)
+            if p > 0:
+                ent.append((va + p, ob, struct.pack(fmt, new & (0xffffffff if w == 4 else 0xffff)))); break
+        else:
+            raise SystemExit(f'imm not found {va:#x}')
+    for va, old, new, desc in raw:
+        if va == 0x461ce0:      # szerokosc okna: obslugiwana w kodzie
+            continue
+        assert bytes(buf[off(va):off(va)+len(old)]) == old, hex(va)
+        assert len(old) == len(new)
+        ent.append((va, old, new))
+    return ent
+E = [table_entries(Wx) for Wx in WIDTHS]
+assert all(len(e) == len(E[0]) for e in E)
 table = b''
-for va, a, b in entries:
-    e = struct.pack('<II', va, len(a)) + a + b
+for row in zip(*E):
+    va, a0 = row[0][0], row[0][1]
+    assert all(r[0] == va and r[1] == a0 and len(r[2]) == len(a0) for r in row), hex(va)
+    e = struct.pack('<II', va, len(a0)) + a0 + b''.join(r[2] for r in row)
     e += b'\0' * ((-len(e)) % 4)
     table += e
 table += b'\0' * 8
+entries = E[0]
 
 # --- new section layout ---
 last = pe.sections[-1]
@@ -94,6 +102,7 @@ org {CAVE:#x}
 %define g_wide {VARS:#x}
 %define g_app  {VARS+4:#x}
 %define g_zoom {VARS+8:#x}
+%define g_D    {VARS+12:#x}
 %define TABLE  {TABLE:#x}
 %define WIDE   {W}
 
@@ -209,21 +218,22 @@ parallax_fix:                 ; eax = x warstwy, esi = warstwa
     cmp dword [g_wide], 0
     je .st
     movsx ecx, word [esi+0x30]   ; maxScroll warstwy (szerokosc - 320)
-    cmp ecx, WIDE-320
+    cmp ecx, [g_D]
     jle .st
     test eax, eax
     jle .st
     cmp eax, ecx
     jg .over
     push edx
-    lea edx, [ecx-(WIDE-320)]
+    mov edx, ecx
+    sub edx, [g_D]
     imul eax, edx
     cdq
     idiv ecx
     pop edx
     jmp .st
 .over:
-    sub eax, WIDE-320
+    sub eax, [g_D]
 .st:
     mov [esi+4], eax
     mov ebx, 0x64
@@ -234,7 +244,11 @@ copy_fix:
     mov dword [eax+0x1c], 0x41c460
     cmp dword [g_wide], 0
     je .r
-    add dword [eax+0x3c], (WIDE-320)/2
+    push ecx
+    mov ecx, [g_D]
+    sar ecx, 1
+    add [eax+0x3c], ecx
+    pop ecx
 .r: ret
 
 ; ---------- tuz przed wyswietleniem klatki ----------
@@ -346,7 +360,7 @@ menu += mi(0, 32783, '&Polski') + mi(0, 32784, '&Francais') + mi(0, 32785, '&Deu
 menu += mi(0, 32786, '&Italiano') + mi(0x80, 32787, 'E&spanol')
 menu += mi(0x10, 0, '&Graphic')
 menu += mi(0x10, 0, 'Screen &Ratio')
-menu += mi(0, 0x8020, '&4:3 (Original)\tF3') + mi(0x80, 0x8021, '&16:9 (Widescreen)\tF3')
+menu += mi(0, 0x8020, '&4:3 (Original)\tF3') + mi(0, 0x8021, '&16:9 (Widescreen)\tF3') + mi(0x80, 0x8022, '16:1&0 (Steam Deck)\tF3')
 menu += mi(0x10, 0, '&Scale')
 menu += mi(0, 0x8030, '&1x') + mi(0, 0x8031, '&2x') + mi(0, 0x8032, '&3x') + mi(0, 0x8033, '&4x') + mi(0, 0, '') + mi(0x80, 0x8055, '&Integer scaling')
 menu += mi(0x10, 0, '&Filter')

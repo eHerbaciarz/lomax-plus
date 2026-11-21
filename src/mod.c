@@ -35,7 +35,8 @@ void __cdecl lw_log(const char *fmt, ...);
 #define KEYS        ((unsigned char *)0x46a0a0)
 #define CONTROLS    ((int *)0x4643c0)
 #define VT(o, off)  ((*(void ***)(o))[(off) / 4])
-#define SCREEN_W    (G_WIDE ? 424 : 320)
+#define G_D         (*(int *)0x5be80c)   /* SCREEN_W - 320, czytane przez kod asm */
+#define SCREEN_W    (G_WIDE == 1 ? 424 : G_WIDE == 2 ? 384 : 320)
 
 /* ---- importy gry (IAT) ---- */
 typedef HANDLE (__stdcall *CreateFileA_t)(const char *, DWORD, DWORD, void *, DWORD, DWORD, HANDLE);
@@ -87,6 +88,7 @@ FN(void, GetLocalTime, (void *));
 FN(BOOL, IsBadReadPtr, (const void *, unsigned));
 FN(BOOL, IsBadCodePtr, (const void *));
 FN(BOOL, ClientToScreen, (HWND, void *));
+FN(int, GetSystemMetrics, (int));
 FN(unsigned, joyGetPosEx, (unsigned, void *));
 FN(unsigned, joyGetDevCapsA, (unsigned, void *, unsigned));
 
@@ -123,8 +125,8 @@ static void apply_table(int wide) {
         unsigned va = *(unsigned *)p, n = *(unsigned *)(p + 4);
         if (!va) break;
         p += 8;
-        copy((void *)va, p + (wide ? n : 0), (int)n);
-        p += 2 * n;
+        copy((void *)va, p + n * (unsigned)wide, (int)n);
+        p += 3 * n;
         p = (unsigned char *)(((unsigned)p + 3) & ~3u);
     }
 }
@@ -151,10 +153,11 @@ static int reinit_display(const char *why) {
 static void set_wide(int w) {
     if (w == G_WIDE) { menu_sync(); return; }
     G_WIDE = w;
+    G_D = SCREEN_W - 320;
     apply_table(w);
     prof_set("Widescreen", w);
     reinit_display("przelaczenie 4:3/16:9");
-    osd(w ? "Proporcje 16:9" : "Proporcje 4:3");
+    osd(w == 1 ? "Proporcje 16:9" : w == 2 ? "Proporcje 16:10" : "Proporcje 4:3");
     menu_sync();
 }
 
@@ -684,7 +687,7 @@ void __cdecl lw_on_exit(void) {
 
 
 enum {
-    ID_43 = 0x8020, ID_169 = 0x8021,
+    ID_43 = 0x8020, ID_169 = 0x8021, ID_1610 = 0x8022,
     ID_SCALE = 0x8030, ID_FILTER = 0x8040, ID_SMOOTH = 0x8050, ID_FPS = 0x8051, ID_FS = 0x8052,
     ID_KEYS = 0x8060, ID_CKBD = 0x8061, ID_CPAD = 0x8062, ID_PAUSEI = 0x8063,
     ID_SAVE = 0x8070, ID_LOAD = 0x8071, ID_SLOT = 0x8072, ID_LOADA = 0x8076,
@@ -720,7 +723,7 @@ static const char *btn_name(int b, int L, char *tmp) {
 }
 static const char *ui_value(int i, int L, char *tmp) {
     switch (i) {
-    case U_RATIO:  return G_WIDE ? "16/9" : "4/3";
+    case U_RATIO:  return G_WIDE == 1 ? "16/9" : G_WIDE == 2 ? "16/10" : "4/3";
     case U_SCALE:  SPRINTF(tmp, "%dX", g_scale); return tmp;
     case U_FILTER: return g_filter == 0 ? ui_v_f0[L] : g_filter == 1 ? ui_v_f1[L] : g_filter == 2 ? ui_v_f2[L] : g_filter == 3 ? ui_v_f3[L] : ui_v_f4[L];
     case U_SMOOTH: return g_smooth ? ui_v_yes[L] : ui_v_no[L];
@@ -754,7 +757,7 @@ static void ui_do(int d) {
         if (!d) { ui_wait = i - U_B0; ui_wait_rel = 0; ui_wait_t = p_GetTickCount() + 5000; } break;
     case U_BDEF:   if (!d) { for (int k = 0; k < PB_N; k++) g_pb[k] = -1; pad_save(); osd(*(int *)0x464570 ? "Pad: default buttons" : "Pad: przyciski domy\x9Clne"); } break;
     case U_AUTO:   if (!d) post(ID_UI_LOADA); break;
-    case U_RATIO:  post(G_WIDE ? ID_43 : ID_169); break;
+    case U_RATIO:  post(ID_43 + (G_WIDE + (d < 0 ? 2 : 1)) % 3); break;
     case U_SCALE:  { int s = g_scale + (d < 0 ? -1 : 1); if (s < 1) s = 4; if (s > 4) s = 1; post(ID_SCALE + s - 1); } break;
     case U_FILTER: { int f = (g_filter + (d < 0 ? 4 : 1)) % 5; post(ID_FILTER + f); } break;
     case U_SMOOTH: post(ID_SMOOTH); break;
@@ -877,7 +880,7 @@ static void chk(unsigned id, int on) { p_CheckMenuItem(HMENU_G, id, on ? 8 : 0);
 static void menu_sync(void) {
     void *m = HMENU_G;
     if (!m || !p_CheckMenuRadioItem) return;
-    p_CheckMenuRadioItem(m, ID_43, ID_169, ID_43 + G_WIDE, 0);
+    p_CheckMenuRadioItem(m, ID_43, ID_1610, ID_43 + G_WIDE, 0);
     p_CheckMenuRadioItem(m, ID_SCALE, ID_SCALE + 3, ID_SCALE + g_scale - 1, 0);
     p_CheckMenuRadioItem(m, ID_FILTER, ID_FILTER + 4, ID_FILTER + g_filter, 0);
     p_CheckMenuRadioItem(m, ID_CKBD, ID_CPAD, ID_CKBD + g_pad, 0);
@@ -889,7 +892,7 @@ static void menu_sync(void) {
 void __cdecl lw_menu_init(void) { menu_sync(); }
 
 void __cdecl mod_command(int id) {
-    if (id == ID_43 || id == ID_169) set_wide(id - ID_43);
+    if (id >= ID_43 && id <= ID_1610) set_wide(id - ID_43);
     else if (id >= ID_SCALE && id < ID_SCALE + 4) {
         g_scale = id - ID_SCALE + 1; prof_set("Scale", g_scale); lw_resize();
     } else if (id >= ID_FILTER && id < ID_FILTER + 5) { g_filter = id - ID_FILTER; prof_set("Filter", g_filter); }
@@ -925,7 +928,7 @@ int __cdecl mod_key(int vk, unsigned lparam) {
     if (vk == 0x70) { if (!(lparam & 0x40000000)) post(ID_UI_OPEN); return 1; }   /* F1: menu w grze */
     if (lparam & 0x40000000) return vk == 0x72 || vk == 0x73 || vk == 0x74 || vk == 0x78 || (vk >= 0x75 && vk <= 0x77) || (vk == 0x1b && g_fs_esc);
     switch (vk) {
-    case 0x72: mod_command(G_WIDE ? ID_43 : ID_169); return 1;   /* F3 */
+    case 0x72: mod_command(ID_43 + (G_WIDE + 1) % 3); return 1;   /* F3: 4:3 -> 16:9 -> 16:10 */
     case 0x73: mod_command(ID_FS); return 1;                     /* F4 */
     case 0x74: mod_command(ID_SAVE); return 1;                   /* F5 */
     case 0x78: mod_command(ID_LOAD); return 1;                   /* F9 */
@@ -951,12 +954,18 @@ void __cdecl lw_init(void) {
     GP(u, GetDC); GP(u, ReleaseDC); GP(u, GetClientRect); GP(u, GetWindowRect); GP(u, SetWindowPos);
     GP(u, AdjustWindowRectEx); GP(u, GetWindowLongA); GP(u, SetWindowLongA); GP(u, SetMenu);
     GP(u, CheckMenuItem); GP(u, CheckMenuRadioItem); GP(u, MonitorFromWindow); GP(u, GetMonitorInfoA);
-    GP(u, PostMessageA); GP(u, ClientToScreen); GP(u, ShowCursor); GP(u, IsZoomed); GP(u, IsIconic); GP(u, GetActiveWindow); GP(u, DrawMenuBar);
+    GP(u, PostMessageA); GP(u, ClientToScreen); GP(u, GetSystemMetrics); GP(u, ShowCursor); GP(u, IsZoomed); GP(u, IsIconic); GP(u, GetActiveWindow); GP(u, DrawMenuBar);
     GP(g, StretchDIBits); GP(g, SetStretchBltMode); GP(g, SetBrushOrgEx); GP(g, TextOutA);
     GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, PatBlt);
     GP(w, joyGetPosEx); GP(w, joyGetDevCapsA);
 
-    G_WIDE = prof_get("Widescreen", 1) & 1;
+    G_WIDE = prof_get("Widescreen", -1);
+    if (G_WIDE < 0 || G_WIDE > 2) {   /* pierwsze uruchomienie: proporcje wg ekranu (Steam Deck 1280x800 -> 16:10) */
+        int cx = p_GetSystemMetrics ? p_GetSystemMetrics(0) : 0, cy = p_GetSystemMetrics ? p_GetSystemMetrics(1) : 0;
+        G_WIDE = (cy > 0 && cx * 100 / cy >= 150 && cx * 100 / cy < 170) ? 2 : 1;
+        lw_log("Pierwsze uruchomienie: ekran %dx%d -> tryb %d", cx, cy, G_WIDE);
+    }
+    G_D = SCREEN_W - 320;
     g_scale = prof_get("Scale", 2); if (g_scale < 1 || g_scale > 4) g_scale = 2;
     g_filter = prof_get("Filter", 0); if (g_filter < 0 || g_filter > 4) g_filter = 0;
     g_smooth = prof_get("Smooth", 0) & 1;

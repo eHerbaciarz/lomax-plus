@@ -226,7 +226,7 @@ typedef long (__stdcall *blt_t)(void *, int *, void *, int *, unsigned, void *);
 #define STRETCHBUF (*(void **)0x469edc)
 #define USE_STRETCH (*(int *)0x461c6c)
 #define SKIPDRAW  (*(int *)0x461c8c)
-#define SCREEN_W  (*(int *)0x5be800 ? 424 : 320)
+#define SCREEN_W  (*(int *)0x5be800 == 1 ? 424 : *(int *)0x5be800 == 2 ? 384 : 320)
 
 typedef struct { unsigned *d; short x, y; } defer_t;
 static defer_t dq[1024];
