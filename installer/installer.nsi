@@ -3,7 +3,7 @@
 ; Instalator nie zawiera plikow gry: naklada latke na LOMAX.EXE wskazanej gry.
 
 !ifndef VERSION
-  !define VERSION "0.6.1"
+  !define VERSION "0.6.2"
 !endif
 !ifndef ROOT
   !define ROOT ".."
@@ -119,6 +119,8 @@ Section "Lomax Plus" SecMain
 
   SetOutPath "$INSTDIR"
   File "/oname=LomaxPlus_CZYTAJ.txt" "${ROOT}\docs\CZYTAJ.txt"
+  File "${ROOT}\build\LOMAXPLUS_AUDIO.DLL"
+  CreateDirectory "$INSTDIR\MUSIC"
   WriteUninstaller "$INSTDIR\LomaxPlus_Odinstaluj.exe"
 
   ; skroty: pulpit i menu Start (folder roboczy = folder gry)
@@ -149,6 +151,8 @@ FunctionEnd
 Section "Uninstall"
   Delete "$INSTDIR\LOMAX_PLUS.EXE"
   Delete "$INSTDIR\LomaxPlus_CZYTAJ.txt"
+  Delete "$INSTDIR\LOMAXPLUS_AUDIO.DLL"
+  RMDir "$INSTDIR\MUSIC"
   ; przywroc oryginalny GAME.TXT
   IfFileExists "$INSTDIR\GAME_ORIG.TXT" 0 +3
     Delete "$INSTDIR\GAME.TXT"

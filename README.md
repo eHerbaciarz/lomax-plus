@@ -17,7 +17,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 - **Gamepad:** PlayStation-style default layout, remappable buttons, DualShock/DualSense detected automatically.
 - **Save states:** 4 slots (F5 / F9) plus autosave on exit.
 - **Polish language** with Polish characters added to the game font; wider line spacing in dialogs.
-- No-CD; CD music can be replaced by `MUSIC\TRACKnn.MP3` / `.WAV` files.
+- No-CD; CD music can be replaced by `MUSIC\TRACKnn` files in **FLAC, OGG, MP3 or WAV** (decoded by `LOMAXPLUS_AUDIO.DLL`), with music volume in the in-game menu.
 - Diagnostic log `LOMAX_PLUS.LOG` (with crash report).
 
 ## Supported versions
@@ -29,7 +29,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `a5ff0818d5ed9b3e3703d932cbfd3fa7`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `74e7cf0d2329cf4536a251cdddd3b9cd`).
 
 ## Installation
 
@@ -45,13 +45,13 @@ Without Python: apply `patch/lomax-plus.ips` with Floating IPS or Lunar IPS to a
 
 ### Music from files (optional)
 
-Put the CD audio tracks into a `MUSIC` folder in the game directory as `TRACK02.MP3`, `TRACK03.MP3`, … (or `.WAV`). Without them the game uses the CD as before.
+Put the CD audio tracks into the `MUSIC` folder in the game directory as `TRACK02.FLAC`, `TRACK03.FLAC`, … – FLAC (lossless, best for your own CD rip), OGG, MP3 or WAV; formats can be mixed, FLAC is preferred when several exist. Track 1 of the CD is game data, music starts at track 2. Music volume: in-game menu → Music volume (0–10). Without the files the game uses the CD as before.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| F1 / Start | in-game menu |
+| F1, Enter / Start | in-game menu |
 | F3 | 4:3 → 16:9 → 16:10 |
 | F4, Alt+Enter | fullscreen (Esc leaves it) |
 | F5 / F9 | save / load state |
@@ -70,6 +70,7 @@ python3 tools/build.py /path/to/original/LOMAX.EXE build/LOMAX_PLUS.EXE
 python3 tools/make_patch.py /path/to/original/LOMAX.EXE build/LOMAX_PLUS.EXE   # regenerates patch/
 ```
 
+- `src/audio/lomaxplus_audio.c` + `third_party/` (dr_flac, dr_mp3, dr_wav, stb_vorbis – public domain / MIT-0) – `LOMAXPLUS_AUDIO.DLL`, built by `installer/build_installer.sh`.
 - `src/` – mod code (C, freestanding, linked into a new PE section): `mod.c` (menu, presentation, gamepad, save states), `font.c` (Polish glyphs, dialogs), `gl.c`, `vk.c` (OpenGL/Vulkan), `shader_core.glsl` (shared GPU filters), `cdmusic.c`, `log.c`.
 - `tools/lomax_wide.py` – list of 16:9 patch sites (4:3/16:9 values switched at runtime).
 - `tools/build.py` – assembles the hooks (nasm) and builds the patched EXE.

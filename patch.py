@@ -80,9 +80,14 @@ def main():
     dst = os.path.join(folder, 'LOMAX_PLUS.EXE')
     open(dst, 'wb').write(out)
     print(f'  utworzono {dst}')
+    dll = os.path.join(HERE, 'patch', 'LOMAXPLUS_AUDIO.DLL')
+    if os.path.exists(dll):
+        shutil.copyfile(dll, os.path.join(folder, 'LOMAXPLUS_AUDIO.DLL'))
+        os.makedirs(os.path.join(folder, 'MUSIC'), exist_ok=True)
+        print('  skopiowano LOMAXPLUS_AUDIO.DLL (muzyka FLAC/OGG/MP3/WAV z folderu MUSIC)')
     polish_game_txt(folder)
     print('Gotowe. Uruchamiaj LOMAX_PLUS.EXE (oryginalny LOMAX.EXE zostal bez zmian).')
-    print('Muzyka z plikow (opcjonalnie): folder MUSIC\\ z TRACK02.MP3 ... (patrz README).')
+    print('Muzyka z plikow (opcjonalnie): folder MUSIC\\ z TRACK02.FLAC/.OGG/.MP3/.WAV ... (patrz README).')
     if os.name == 'nt' and len(sys.argv) <= 1:
         input('Enter - zamknij')
 

@@ -98,6 +98,8 @@ typedef int (__fastcall *wpi_t)(void *, int, const char *, const char *, int);
 static int prof_get(const char *k, int d) { return ((gpi_t)0x4578b6)(G_APP, 0, (const char *)0x4626a4, k, d); }
 static void prof_set(const char *k, int v) { ((wpi_t)0x4551b7)(G_APP, 0, (const char *)0x4626a4, k, v); }
 
+int g_musvol = 10;
+void __cdecl music_set_volume(int v);
 int g_scale = 2, g_filter, g_smooth, g_fps, g_fs, g_pad, g_pause_inactive = 1, g_slot = 1, g_render, g_ints;
 static int g_fs_start;
 int g_props_page;
@@ -698,8 +700,8 @@ enum {
 int ui_box(int x0, int y0, int cols, int rows, int h0, int h1);
 int ui_text(int x, int y, const unsigned char *s);
 FN(BOOL, PostMessageA, (HWND, unsigned, unsigned, long));
-enum { U_RESUME, U_RATIO, U_SCALE, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_PAD, U_PAUSEI, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_KEYS, U_QUIT, U_GFX, U_BACK, U_RENDER, U_INTS, U_PADB, U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_AUTO, U_N };
-static const unsigned char page_main[] = {U_RESUME, U_GFX, U_PAD, U_PADB, U_PAUSEI, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_AUTO, U_KEYS, U_QUIT};
+enum { U_RESUME, U_RATIO, U_SCALE, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_PAD, U_PAUSEI, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_KEYS, U_QUIT, U_GFX, U_BACK, U_RENDER, U_INTS, U_PADB, U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_AUTO, U_MUSVOL, U_N };
+static const unsigned char page_main[] = {U_RESUME, U_GFX, U_PAD, U_PADB, U_PAUSEI, U_MUSVOL, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_AUTO, U_KEYS, U_QUIT};
 static const unsigned char page_gfx[] = {U_RATIO, U_SCALE, U_INTS, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_RENDER, U_BACK};
 static const unsigned char page_pad[] = {U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_BACK};
 static int ui_page;
@@ -733,6 +735,7 @@ static const char *ui_value(int i, int L, char *tmp) {
     case U_PAUSEI: return g_pause_inactive ? ui_v_yes[L] : ui_v_no[L];
     case U_SLOT:   slot_info(g_slot, tmp, L); return tmp;
     case U_AUTO:   slot_info(0, tmp, L); return tmp;
+    case U_MUSVOL: SPRINTF(tmp, "%d", g_musvol); return tmp;
     case U_RENDER: return g_render == 3 ? "VULKAN" : g_render == 2 ? "OPENGL" : g_render ? "DIRECTDRAW" : "GDI";
     case U_INTS:   return g_ints ? ui_v_yes[L] : ui_v_no[L];
     case U_B0: case U_B1: case U_B2: case U_B3: case U_B4: case U_B5: case U_B6:
@@ -751,6 +754,7 @@ static void ui_do(int d) {
     case U_GFX:    if (d >= 0) { ui_page = 1; ui_sel = 0; } break;
     case U_BACK:   if (d <= 0) { ui_sel = ui_page == 2 ? 3 : 1; ui_page = 0; } break;
     case U_PADB:   if (d >= 0) { ui_page = 2; ui_sel = 0; } break;
+    case U_MUSVOL: if (d) { int v = g_musvol + (d < 0 ? -1 : 1); if (v < 0) v = 0; if (v > 10) v = 10; g_musvol = v; prof_set("MusicVolume", v); music_set_volume(v * 10); } break;
     case U_RENDER: post(ID_RGDI + (g_render + (d < 0 ? 3 : 1)) % 4); break;
     case U_INTS:   post(ID_INTS); break;
     case U_B0: case U_B1: case U_B2: case U_B3: case U_B4: case U_B5: case U_B6:
@@ -926,6 +930,7 @@ void __cdecl mod_command(int id) {
 int __cdecl mod_key(int vk, unsigned lparam) {
     if (g_ui_open && ui_key(vk)) return 1;
     if (vk == 0x70) { if (!(lparam & 0x40000000)) post(ID_UI_OPEN); return 1; }   /* F1: menu w grze */
+    if (vk == 0x0d) { if (!(lparam & 0x40000000)) post(ID_UI_OPEN); return 1; }   /* Enter: tez menu w grze */
     if (lparam & 0x40000000) return vk == 0x72 || vk == 0x73 || vk == 0x74 || vk == 0x78 || (vk >= 0x75 && vk <= 0x77) || (vk == 0x1b && g_fs_esc);
     switch (vk) {
     case 0x72: mod_command(ID_43 + (G_WIDE + 1) % 3); return 1;   /* F3: 4:3 -> 16:9 -> 16:10 */
@@ -973,6 +978,7 @@ void __cdecl lw_init(void) {
     g_pad = prof_get("Gamepad", 1) & 1;
     g_pause_inactive = prof_get("PauseInactive", 1) & 1;
     g_slot = prof_get("Slot", 1); if (g_slot < 1 || g_slot > 4) g_slot = 1;
+    g_musvol = prof_get("MusicVolume", 10); if (g_musvol < 0 || g_musvol > 10) g_musvol = 10;
     g_render = prof_get("Render", 0); if (g_render < 0 || g_render > 3) g_render = 0;
     g_ints = prof_get("IntScale", 0) & 1;
     g_fs_start = prof_get("Fullscreen", 0) & 1;

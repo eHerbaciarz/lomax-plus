@@ -1,8 +1,8 @@
-Lomax Plus v0.6.1 - Herbaciarz
+Lomax Plus v0.6.2 - Herbaciarz
 ==============================
 
 Instalacja:
-  Najprosciej: uruchom LomaxPlus-0.6.1-Setup.exe, wskaz folder z gra
+  Najprosciej: uruchom LomaxPlus-0.6.2-Setup.exe, wskaz folder z gra
   (ten z LOMAX.EXE) i kliknij Zainstaluj. Powstanie LOMAX_PLUS.EXE, polski
   GAME.TXT (kopia: GAME_ORIG.TXT), skrot "Lomax Plus" na pulpicie i w menu
   Start oraz deinstalator (przywraca oryginalny GAME.TXT).
@@ -19,6 +19,15 @@ Instalacja:
   Obslugiwane LOMAX.EXE (1997-04-03):
     9a057d3cf9f8deac1949fb6ac477379b - wydanie z polskim instalatorem
     83a7d4413ce950e9b5e96025bf1313c0 - wydanie angielskie
+
+NOWE w 0.6.2
+- Muzyka z plikow w formatach FLAC, OGG, MP3 i WAV: folder MUSIC w folderze
+  gry, pliki TRACK02.FLAC, TRACK03.FLAC ... (sciezka 1 plyty to dane gry,
+  muzyka zaczyna sie od 2). Formaty mozna mieszac; gdy jest kilka, wygrywa
+  FLAC, potem OGG, MP3, WAV. Odtwarza LOMAXPLUS_AUDIO.DLL (instalator
+  kopiuje ja sam). Polecane: FLAC przy zgrywaniu wlasnej plyty (bez strat).
+- Menu w grze: GLOSNOSC MUZYKI 0-10 (lewo/prawo), zapamietywana.
+- Enter otwiera menu w grze (obok F1 i Start na padzie).
 
 NOWE w 0.6.1
 - Proporcje 16:10 dla Steam Decka (384x240 - na ekranie 1280x800 obraz
