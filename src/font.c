@@ -31,10 +31,12 @@ void text_defer(void *d, short x, short y);
 void __cdecl lw_log(const char *fmt, ...);
 #define VT(o, off) ((*(void ***)(o))[(off) / 4])
 
-enum { P_A, P_C, P_E, P_L, P_N, P_O, P_S, P_Z, P_ZD, NPL };
-static const char pl_base[NPL] = {'A', 'C', 'E', 'L', 'N', 'O', 'S', 'Z', 'Z'};
-/* typ: 1 kreska, 2 ogonek, 3 kropka, 4 przekreslenie */
-static const char pl_type[NPL] = {2, 1, 2, 4, 1, 1, 1, 1, 3};
+enum { P_A, P_C, P_E, P_L, P_N, P_O, P_S, P_Z, P_ZD, P_COLON, NPL };
+static const char pl_base[NPL] = {'A', 'C', 'E', 'L', 'N', 'O', 'S', 'Z', 'Z', '.'};
+/* typ: 1 kreska, 2 ogonek, 3 kropka, 4 przekreslenie, 5 dwukropek (kropka powielona wyzej) */
+static const char pl_type[NPL] = {2, 1, 2, 4, 1, 1, 1, 1, 3, 5};
+static int glyph(int c);
+#define BASE_GI(i) glyph(pl_base[i])
 
 static unsigned pl_desc[NPL][14];
 static void *pl_src[NPL];     /* powierzchnia glifu bazowego, z ktorej zrobiono kopie */
@@ -64,6 +66,7 @@ static int polish(int c) {
     case 0x8C: case 0x9C: return P_S;
     case 0x8F: case 0x9F: return P_Z;
     case 0xAF: case 0xBF: return P_ZD;
+    case ':': return P_COLON;
     }
     return -1;
 }
@@ -112,12 +115,17 @@ static unsigned col(char c) {
 }
 
 static int build(int base, int i) {
-    unsigned *bd = (unsigned *)(base + (pl_base[i] - 'A') * 0x38 + 0x48);
+    unsigned *bd = (unsigned *)(base + BASE_GI(i) * 0x38 + 0x48);
     void *src = (void *)bd[5];
     if (!src || !DDRAW) return 0;
     int type = pl_type[i];
     int top = (type == 1 || type == 3) ? 2 : 0;
     int H = (type == 2) ? 9 : 8 + top;
+    if (type == 5) {   /* dwukropek: glif kropki bywa niski - dodaj 4 wiersze nad nim */
+        unsigned char s0[0x6c]; zero(s0, sizeof s0); *(unsigned *)s0 = 0x6c;
+        if (((getdesc_t)VT(src, 0x58))(src, s0)) return 0;
+        top = 4; H = *(int *)(s0 + 8) + top;
+    }
 
     unsigned char sd[0x6c]; zero(sd, sizeof sd); *(unsigned *)sd = 0x6c;
     if (((getdesc_t)VT(src, 0x58))(src, sd)) return 0;
@@ -148,7 +156,14 @@ static int build(int base, int i) {
             unsigned v = (sy >= 0 && sy < sh) ? getpx(sp, spitch, bpp, x, sy) : cKEY;
             putpx(dp, dpitch, bpp, x, y, v);
         }
-    const px_t *a = type == 1 ? ACUTE : type == 3 ? DOT : type == 4 ? STROKE
+    if (type == 5) {   /* dwukropek: kazdy piksel kropki powtorzony 4 wiersze wyzej */
+        for (int y = 0; y < sh; y++)
+            for (int x = 0; x < W; x++) {
+                unsigned v = getpx(sp, spitch, bpp, x, y);
+                if (v != cKEY) putpx(dp, dpitch, bpp, x, y + top - 4, v);
+            }
+    }
+    const px_t *a = type == 1 ? ACUTE : type == 3 ? DOT : type == 4 ? STROKE : type == 5 ? DOT + 3
                   : (pl_base[i] == 'A' ? OG_A : OG_E);
     for (; a->c; a++) {
         int x = a->x, y = a->y + top;
@@ -173,7 +188,7 @@ static int build(int base, int i) {
 }
 
 static void *pl_get(int base, int i) {
-    unsigned *bd = (unsigned *)(base + (pl_base[i] - 'A') * 0x38 + 0x48);
+    unsigned *bd = (unsigned *)(base + BASE_GI(i) * 0x38 + 0x48);
     if (pl_src[i] != (void *)bd[5] || !pl_surf[i]) {
         if (!read_palette((unsigned *)(base + 0x48))) return 0;
         if (!build(base, i)) { lw_log("Font: nie udalo sie zbudowac polskiej litery %d", i); pl_src[i] = 0; return 0; }

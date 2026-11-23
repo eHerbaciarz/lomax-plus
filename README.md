@@ -29,7 +29,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `74e7cf0d2329cf4536a251cdddd3b9cd`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `d8aa9b3418ca6d902fa2a34156edd9ce`).
 
 ## Installation
 

@@ -72,7 +72,7 @@ void __cdecl lw_log_init(void) {
     p_wvsprintf = (wvsprintfA_t)I_GetProcAddress(u32, "wvsprintfA");
     p_tick = (GetTickCount_t)I_GetProcAddress(k32, "GetTickCount");
     t0 = p_tick ? p_tick() : 0;
-    raw_write("Lomax Plus v0.6.2 - log diagnostyczny\r\n", 39, 1);
+    raw_write("Lomax Plus v0.6.3 - log diagnostyczny\r\n", 39, 1);
     prev_filter = I_SetUEF((void *)crash_filter);
 }
 

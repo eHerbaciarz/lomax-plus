@@ -611,7 +611,7 @@ static void slot_info(int n, char *out, int L) {
         if (!ok) SPRINTF(si_cache[n], "%s%s", num, ui_v_empty[L]);
         else {
             unsigned d = hdr[4 + NCHK], tm = hdr[4 + NCHK + 1];
-            if (d) SPRINTF(si_cache[n], "%s%02u.%02u %02u.%02u", num, d & 0xff, (d >> 8) & 0xff, tm >> 8, tm & 0xff);
+            if (d) SPRINTF(si_cache[n], "%s%02u.%02u %02u:%02u", num, d & 0xff, (d >> 8) & 0xff, tm >> 8, tm & 0xff);
             else SPRINTF(si_cache[n], "%s%s", num, ui_v_used[L]);
         }
         si_t[n] = now + 1000;
@@ -725,7 +725,7 @@ static const char *btn_name(int b, int L, char *tmp) {
 }
 static const char *ui_value(int i, int L, char *tmp) {
     switch (i) {
-    case U_RATIO:  return G_WIDE == 1 ? "16/9" : G_WIDE == 2 ? "16/10" : "4/3";
+    case U_RATIO:  return G_WIDE == 1 ? "16:9" : G_WIDE == 2 ? "16:10" : "4:3";
     case U_SCALE:  SPRINTF(tmp, "%dX", g_scale); return tmp;
     case U_FILTER: return g_filter == 0 ? ui_v_f0[L] : g_filter == 1 ? ui_v_f1[L] : g_filter == 2 ? ui_v_f2[L] : g_filter == 3 ? ui_v_f3[L] : ui_v_f4[L];
     case U_SMOOTH: return g_smooth ? ui_v_yes[L] : ui_v_no[L];

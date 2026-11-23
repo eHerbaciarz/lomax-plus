@@ -1,8 +1,8 @@
-Lomax Plus v0.6.2 - Herbaciarz
+Lomax Plus v0.6.3 - Herbaciarz
 ==============================
 
 Instalacja:
-  Najprosciej: uruchom LomaxPlus-0.6.2-Setup.exe, wskaz folder z gra
+  Najprosciej: uruchom LomaxPlus-0.6.3-Setup.exe, wskaz folder z gra
   (ten z LOMAX.EXE) i kliknij Zainstaluj. Powstanie LOMAX_PLUS.EXE, polski
   GAME.TXT (kopia: GAME_ORIG.TXT), skrot "Lomax Plus" na pulpicie i w menu
   Start oraz deinstalator (przywraca oryginalny GAME.TXT).
@@ -19,6 +19,10 @@ Instalacja:
   Obslugiwane LOMAX.EXE (1997-04-03):
     9a057d3cf9f8deac1949fb6ac477379b - wydanie z polskim instalatorem
     83a7d4413ce950e9b5e96025bf1313c0 - wydanie angielskie
+
+NOWE w 0.6.3
+- Font gry ma dwukropek: w menu proporcje jako 16:9, 16:10, 4:3,
+  godzina zapisu stanu jako 09:17.
 
 NOWE w 0.6.2
 - Muzyka z plikow w formatach FLAC, OGG, MP3 i WAV: folder MUSIC w folderze
