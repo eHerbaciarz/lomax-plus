@@ -830,7 +830,7 @@ void __cdecl lw_ui_draw(void) {
     }
 draw:
     if (!g_ui_open) return;
-    int L = *(int *)0x464570 ? 1 : 0;
+    int L = *(int *)0x464570; if (L < 0 || L >= UI_NLANG) L = 0;
     int n = PAGE_N, lh = 12;
     int W = SCREEN_W, cols = 14, rows = (16 + n * lh + 4 + 15) / 16;
     int x0 = (W - cols * 16) / 2, y0 = (240 - rows * 16) / 2 + 4;

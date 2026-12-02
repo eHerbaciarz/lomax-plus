@@ -13,7 +13,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 - **Renderers:** GDI, DirectDraw, OpenGL, Vulkan (VSync in DirectDraw/OpenGL/Vulkan).
 - **Filters:** Scanlines, CRT (curvature, beam scanlines, RGB mask), Sharp bilinear (GPU shaders in OpenGL/Vulkan; CPU fallback), Scale2x.
 - Window scale 1x–4x, integer scaling, smoothing, borderless fullscreen (F4), FPS counter.
-- **In-game menu** styled like the game's dialogs (Start on gamepad / F1).
+- **In-game menu** styled like the game's dialogs (Start on gamepad / F1 / Enter), in all 5 game languages (PL, FR, DE, IT, ES).
 - **Gamepad:** PlayStation-style default layout, remappable buttons, DualShock/DualSense detected automatically.
 - **Save states:** 4 slots (F5 / F9) plus autosave on exit.
 - **Polish language** with Polish characters added to the game font; wider line spacing in dialogs.
@@ -29,7 +29,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `d8aa9b3418ca6d902fa2a34156edd9ce`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `c9d994086a9b0c7a318a13a1ac003545`).
 
 ## Installation
 

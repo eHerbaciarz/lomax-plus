@@ -3,7 +3,7 @@
 # wymaga: i686-w64-mingw32-gcc, makensis (NSIS 3); patch/lomax-plus.bin z tools/make_patch.py
 set -e
 cd "$(dirname "$0")/.."
-VERSION=${1:-0.6.3}
+VERSION=${1:-0.6.4}
 mkdir -p build
 i686-w64-mingw32-gcc -O2 -s -o build/lomaxplus_patcher.exe installer/patcher.c
 i686-w64-mingw32-gcc -O2 -s -shared -o build/LOMAXPLUS_AUDIO.DLL src/audio/lomaxplus_audio.c -Ithird_party -lwinmm -static-libgcc
