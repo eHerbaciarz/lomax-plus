@@ -15,7 +15,7 @@ typedef int i32;
 
 void __cdecl lw_log(const char *fmt, ...);
 HWND lw_child(HWND parent);
-const unsigned *lw_overlay(const unsigned *img, int iw, int ih, int dh, const char *t1, const char *t2, int *stride);
+const unsigned *lw_overlay(const unsigned *img, int iw, int ih, int dh, const char *t1, const unsigned short *t2, int *stride);
 typedef HANDLE (__stdcall *GetModuleHandleA_t)(const char *);
 typedef void *(__stdcall *GetProcAddress_t)(HANDLE, const char *);
 #define I_GetModuleHandleA (*(GetModuleHandleA_t *)0x5a878c)
@@ -310,7 +310,7 @@ static void barrier(VkImage im, u32 oldL, u32 newL, u32 srcA, u32 dstA, u32 srcS
 void vk_hide(void) { if (vk_state == 1 && vk_wnd && !vk_own) ((int (__stdcall *)(HWND, int))I_GetProcAddress(I_GetModuleHandleA("USER32.dll"), "ShowWindow"))(vk_wnd, 0); }
 
 int vk_present(HWND parent, const unsigned *img, int iw, int ih, int dx, int dy, int dw, int dh, int cw, int ch, int smooth,
-               const char *t1, const char *t2, int mode) {
+               const char *t1, const unsigned short *t2, int mode) {
     if (vk_state == 0) { vk_cw = cw; vk_ch = ch; vk_state = vk_init(parent) ? 1 : -1; }
     if (vk_state != 1 || parent != vk_parent || iw > TEX_W || ih > TEX_H) return 0;
     HANDLE u = I_GetModuleHandleA("USER32.dll");

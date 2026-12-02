@@ -3,7 +3,7 @@
 ; Instalator nie zawiera plikow gry: naklada latke na LOMAX.EXE wskazanej gry.
 
 !ifndef VERSION
-  !define VERSION "0.6.4"
+  !define VERSION "0.6.5"
 !endif
 !ifndef ROOT
   !define ROOT ".."

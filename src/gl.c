@@ -58,6 +58,7 @@ FN(int, SetBkMode, (HDC, int));
 FN(DWORD, SetTextColor, (HDC, DWORD));
 FN(DWORD, SetBkColor, (HDC, DWORD));
 FN(BOOL, TextOutA, (HDC, int, int, const char *, int));
+FN(BOOL, TextOutW, (HDC, int, int, const unsigned short *, int));
 FN(BOOL, GdiFlush, (void));
 static BOOL (__stdcall *p_SwapInterval)(int);
 static unsigned (__stdcall *p_glCreateShader)(unsigned);
@@ -137,7 +138,7 @@ static int gl_init(HWND parent) {
     GP(u, RegisterClassA); GP(u, CreateWindowExA); GP(u, DefWindowProcA); GP(u, ShowWindow); GP(u, MoveWindow); GP(u, GetDC);
     GP(g, ChoosePixelFormat); GP(g, SetPixelFormat); GP(g, SwapBuffers);
     GP(g, CreateDIBSection); GP(g, CreateCompatibleDC); GP(g, SelectObject); GP(g, CreateFontA); GP(g, DeleteObject);
-    GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, TextOutA); GP(g, GdiFlush);
+    GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, TextOutA); GP(g, TextOutW); GP(g, GdiFlush);
     GP(o, wglCreateContext); GP(o, wglMakeCurrent); GP(o, wglGetProcAddress);
     GP(o, glViewport); GP(o, glClearColor); GP(o, glClear); GP(o, glEnable); GP(o, glDisable);
     GP(o, glGenTextures); GP(o, glBindTexture); GP(o, glTexParameteri); GP(o, glTexImage2D); GP(o, glTexSubImage2D);
@@ -171,9 +172,9 @@ static int gl_init(HWND parent) {
 
 /* napisy (FPS, komunikaty) wpisywane w obraz przed wyslaniem na karte */
 static HDC ov_dc; static unsigned *ov_bits; static void *ov_font; static int ov_fh;
-const unsigned *lw_overlay(const unsigned *img, int iw, int ih, int dh, const char *t1, const char *t2, int *stride) {
+const unsigned *lw_overlay(const unsigned *img, int iw, int ih, int dh, const char *t1, const unsigned short *t2, int *stride) {
     *stride = iw;
-    if (!p_CreateDIBSection) { HANDLE g = I_GetModuleHandleA("GDI32.dll"); GP(g, CreateDIBSection); GP(g, CreateCompatibleDC); GP(g, SelectObject); GP(g, CreateFontA); GP(g, DeleteObject); GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, TextOutA); GP(g, GdiFlush); }
+    if (!p_CreateDIBSection) { HANDLE g = I_GetModuleHandleA("GDI32.dll"); GP(g, CreateDIBSection); GP(g, CreateCompatibleDC); GP(g, SelectObject); GP(g, CreateFontA); GP(g, DeleteObject); GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, TextOutA); GP(g, TextOutW); GP(g, GdiFlush); }
     if ((!t1 && !t2) || !p_CreateDIBSection) return img;
     if (!ov_dc) {
         struct { DWORD size; long w, h; unsigned short planes, bits; DWORD comp, isz; long xp, yp; DWORD cu, ci; } bi =
@@ -193,7 +194,7 @@ const unsigned *lw_overlay(const unsigned *img, int iw, int ih, int dh, const ch
     p_SetBkMode(ov_dc, 2); p_SetBkColor(ov_dc, 0); p_SetTextColor(ov_dc, 0x0040ffff);
     int m = fh / 4 + 1;
     if (t1) { int n = 0; while (t1[n]) n++; p_TextOutA(ov_dc, m, m, t1, n); }
-    if (t2) { int n = 0; while (t2[n]) n++; p_TextOutA(ov_dc, m, ih - fh - m - 2, t2, n); }
+    if (t2) { int n = 0; while (t2[n]) n++; p_TextOutW(ov_dc, m, ih - fh - m - 2, t2, n); }
     p_GdiFlush();
     *stride = TEX_W;
     return ov_bits;
@@ -205,7 +206,7 @@ void gl_hide(void) {
 HDC gl_dc(void) { return gl_dc_; }
 
 int gl_present(HWND parent, const unsigned *img, int iw, int ih, int dx, int dy, int dw, int dh, int cw, int ch, int smooth,
-               const char *t1, const char *t2, int mode) {
+               const char *t1, const unsigned short *t2, int mode) {
     if (gl_state == 0) gl_state = gl_init(parent) ? 1 : -1;
     if (gl_state != 1 || parent != gl_parent || iw > TEX_W || ih > TEX_H) return 0;
     if (mode && !gl_prog) return -1;            /* brak shaderow - filtr na procesorze */

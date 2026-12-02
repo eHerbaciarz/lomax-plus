@@ -80,6 +80,9 @@ FN(int, StretchDIBits, (HDC, int, int, int, int, int, int, int, int, const void 
 FN(int, SetStretchBltMode, (HDC, int));
 FN(BOOL, SetBrushOrgEx, (HDC, int, int, void *));
 FN(BOOL, TextOutA, (HDC, int, int, const char *, int));
+FN(BOOL, TextOutW, (HDC, int, int, const unsigned short *, int));
+FN(void *, GetSubMenu, (void *, int));
+FN(BOOL, SetMenuItemInfoW, (void *, unsigned, BOOL, void *));
 FN(int, SetBkMode, (HDC, int));
 FN(DWORD, SetTextColor, (HDC, DWORD));
 FN(DWORD, SetBkColor, (HDC, DWORD));
@@ -91,6 +94,9 @@ FN(BOOL, ClientToScreen, (HWND, void *));
 FN(int, GetSystemMetrics, (int));
 FN(unsigned, joyGetPosEx, (unsigned, void *));
 FN(unsigned, joyGetDevCapsA, (unsigned, void *, unsigned));
+
+#include "ui_text.h"
+#include "ui_text2.h"
 
 /* ---- ustawienia (rejestr: HKCU\Software\Psygnosis\Lomax\Settings) ---- */
 typedef int (__fastcall *gpi_t)(void *, int, const char *, const char *, int);
@@ -105,15 +111,22 @@ static int g_fs_start;
 int g_props_page;
 static int g_fs_esc;   /* czytane przez hook okna Properties */
 
-static char osd_text[64];
+static unsigned short osd_text[96];
 static DWORD osd_until;
+static int (__stdcall *p_wvsprintfW)(unsigned short *, const unsigned short *, void *);
+static int game_lang(void) { int l = *(int *)0x464570; return (l < 0 || l > 4) ? 0 : l; }
 
-static void osd(const char *s) {
-    int i = 0;
-    for (; s[i] && i < 63; i++) osd_text[i] = s[i];
-    osd_text[i] = 0;
+/* komunikat na ekranie w jezyku gry: id z ui_text2.h + argumenty jak w wsprintf (%d, %s = tekst UTF-16) */
+static void osdm(int msg, ...) {
+    __builtin_va_list ap; __builtin_va_start(ap, msg);
+    if (p_wvsprintfW) p_wvsprintfW(osd_text, ui_msg[game_lang()][msg], ap);
+    else osd_text[0] = 0;
+    __builtin_va_end(ap);
     osd_until = p_GetTickCount() + 2000;
-    lw_log("Komunikat: %s", s);
+    char a[96]; int i = 0;
+    for (; osd_text[i] && i < 95; i++) a[i] = osd_text[i] < 0x80 ? (char)osd_text[i] : '?';
+    a[i] = 0;
+    lw_log("Komunikat: %s", a);
 }
 static int osd_on(void) { return osd_text[0] && (int)(osd_until - p_GetTickCount()) > 0; }
 
@@ -142,6 +155,8 @@ void __cdecl lw_display_info(const char *why, int ok);
 static void fs_geometry(void);
 static void lw_resize(void);
 static void menu_sync(void);
+static int menu_lang;
+static void menu_translate(void);
 
 static int reinit_display(const char *why) {
     RELEASE_DISPLAY(0);
@@ -159,7 +174,7 @@ static void set_wide(int w) {
     apply_table(w);
     prof_set("Widescreen", w);
     reinit_display("przelaczenie 4:3/16:9");
-    osd(w == 1 ? "Proporcje 16:9" : w == 2 ? "Proporcje 16:10" : "Proporcje 4:3");
+    osdm(M_RATIO, w == 1 ? L"16:9" : w == 2 ? L"16:10" : L"4:3");
     menu_sync();
 }
 
@@ -344,6 +359,11 @@ static void run_filter(int k) {
     }
 }
 
+static void text_atw(HDC dc, int x, int y, const unsigned short *s) {
+    int n = 0; while (s[n]) n++;
+    p_SetBkMode(dc, 2); p_SetBkColor(dc, 0); p_SetTextColor(dc, 0x0040ffff);
+    p_TextOutW(dc, x, y, s, n);
+}
 static void text_at(HDC dc, int x, int y, const char *s) {
     int n = 0; while (s[n]) n++;
     p_SetBkMode(dc, 2 /* OPAQUE */);
@@ -353,9 +373,9 @@ static void text_at(HDC dc, int x, int y, const char *s) {
 }
 
 int gl_present(HWND parent, const unsigned *img, int iw, int ih, int dx, int dy, int dw, int dh, int cw, int ch, int smooth,
-               const char *t1, const char *t2, int mode);
+               const char *t1, const unsigned short *t2, int mode);
 int vk_present(HWND parent, const unsigned *img, int iw, int ih, int dx, int dy, int dw, int dh, int cw, int ch, int smooth,
-               const char *t1, const char *t2, int mode);
+               const char *t1, const unsigned short *t2, int mode);
 void vk_hide(void);
 static int gpu_warned;
 void gl_hide(void);
@@ -463,7 +483,7 @@ int __cdecl lw_present(void) {
     const unsigned *img = fb; int iw = W, ih = 240;
     HDC dc;
     char fpst[32]; if (g_fps) SPRINTF(fpst, "FPS: %d", FPS_G);
-    const char *t1 = g_fps ? fpst : 0, *t2 = osd_on() ? osd_text : 0;
+    const char *t1 = g_fps ? fpst : 0; const unsigned short *t2 = osd_on() ? osd_text : 0;
     /* OpenGL / Vulkan: linie, CRT i ostre wygladzanie liczy karta (shader) */
     if (g_render >= 2) {
         int mode = g_filter == 1 ? 1 : g_filter == 2 ? 2 : g_filter == 4 ? 3 : 0;
@@ -475,7 +495,7 @@ int __cdecl lw_present(void) {
             r = gl_present(HWND_G, img, iw, ih, dx, dy, dw, dh, cw, ch, g_smooth || g_filter == 4, t1, t2, 0);
         }
         if (r > 0) { if (g_render == 3) gl_hide(); else vk_hide(); return 1; }
-        if (!gpu_warned) { gpu_warned = 1; osd(g_render == 3 ? "Vulkan niedostepny - GDI" : "OpenGL niedostepny - GDI"); }
+        if (!gpu_warned) { gpu_warned = 1; osdm(M_NOGPU, g_render == 3 ? L"Vulkan" : L"OpenGL"); }
     }
     gl_hide(); vk_hide();
     if (g_filter) { run_filter(dh / 240); img = ob; iw = ow; ih = oh; }
@@ -495,7 +515,7 @@ int __cdecl lw_present(void) {
         if (dx > 0) { p_PatBlt(dc, 0, 0, dx, ch, 0x42); p_PatBlt(dc, dx + dw, 0, cw - dx - dw, ch, 0x42); }
     }
     if (g_fps) { char t[32]; SPRINTF(t, "FPS: %d", FPS_G); text_at(dc, dx + 4, dy + 4, t); }
-    if (osd_on()) text_at(dc, dx + 4, dy + dh - 20, osd_text);
+    if (osd_on()) text_atw(dc, dx + 4, dy + dh - 20, osd_text);
     p_ReleaseDC(HWND_G, dc);
     return 1;
 }
@@ -553,7 +573,6 @@ void __cdecl lw_input_post(void) {
 
 static void pad_save(void) { char k[8]; for (int i = 0; i < PB_N; i++) { SPRINTF(k, "PadB%d", i); prof_set(k, g_pb[i]); } }
 
-#include "ui_text.h"
 
 /* ================= zapis stanu ================= */
 #include "ranges.h"   /* static const unsigned ss_ranges[][2]; SS_N */
@@ -626,7 +645,7 @@ static int in_level(void) {
 
 static void save_state_n(int n, int quiet) {
     char nm[32], t[64];
-    if (!ss_a || !in_level()) { if (!quiet) osd("Zapis stanu niedostepny"); return; }
+    if (!ss_a || !in_level()) { if (!quiet) osdm(M_SAVE_NA); return; }
     int was = PAUSED && !quiet;
     if (was) UNPAUSE();
     unsigned hdr[4 + NCHK + 2] = {0x53584d4c /* LMXS */, 2, ss_total, (unsigned)G_WIDE};
@@ -645,25 +664,24 @@ static void save_state_n(int n, int quiet) {
     if (was) PAUSE();
     slot_dirty(n);
     if (quiet) { lw_log("Autozapis: %s", ok ? "ok" : "blad"); return; }
-    SPRINTF(t, ok ? "Zapisano stan %d" : "Blad zapisu stanu %d", n);
-    osd(t);
+    osdm(ok ? M_SAVED : M_SAVE_ERR, n);
 }
 static void save_state(void) { save_state_n(g_slot, 0); }
 
 static void load_state_n(int n) {
     char nm[32], t[64];
-    if (!ss_a || !in_level()) { osd("Wczytanie stanu niedostepne"); return; }
+    if (!ss_a || !in_level()) { osdm(M_LOAD_NA); return; }
     ss_name_n(nm, n);
     HANDLE h = I_CreateFileA(nm, 0x80000000, 1, 0, 3 /* OPEN_EXISTING */, 0x80, 0);
-    if (h == (HANDLE)-1) { if (n) SPRINTF(t, "Brak zapisu w slocie %d", n); else SPRINTF(t, "Brak autozapisu"); osd(t); return; }
+    if (h == (HANDLE)-1) { if (n) osdm(M_NOSLOT, n); else osdm(M_NOAUTO); return; }
     unsigned hdr[4 + NCHK + 2], cur[NCHK];
     DWORD r1 = 0, r2 = 0;
     int ok = p_ReadFile(h, hdr, sizeof hdr, &r1, 0) && r1 == sizeof hdr && hdr[0] == 0x53584d4c && hdr[1] == 2 && hdr[2] == ss_total;
     if (ok) ok = p_ReadFile(h, ss_c, ss_total, &r2, 0) && r2 == ss_total;
     I_CloseHandle(h);
-    if (!ok) { osd("Zly lub stary plik zapisu"); return; }
+    if (!ok) { osdm(M_BADFILE); return; }
     world_id(cur);
-    for (int i = 0; i < NCHK; i++) if (cur[i] != hdr[4 + i]) { osd("Zapis z innej planszy - wejdz na nia"); return; }
+    for (int i = 0; i < NCHK; i++) if (cur[i] != hdr[4 + i]) { osdm(M_OTHERLVL); return; }
     if (PAUSED) UNPAUSE();
     /* P: stan obecny, R: po zwolnieniu ekranu; bajty zmienione przez zwolnienie zostaja jak w R */
     gather(ss_a);
@@ -677,8 +695,7 @@ static void load_state_n(int n) {
     if (!okd) { ((BOOL (__stdcall *)(HWND))*(void **)0x5a8a30)(HWND_G); return; }
     if (WINDOWED) { if (g_fs) fs_geometry(); else lw_resize(); }
     fill(KEYS, 0, 0x110);
-    if (n) SPRINTF(t, "Wczytano stan %d", n); else SPRINTF(t, "Wczytano autozapis");
-    osd(t);
+    if (n) osdm(M_LOADED, n); else osdm(M_LOADAUTO);
 }
 static void load_state(void) { load_state_n(g_slot); }
 /* wyjscie z gry (WM_CLOSE, przed pytaniem): autozapis */
@@ -759,7 +776,7 @@ static void ui_do(int d) {
     case U_INTS:   post(ID_INTS); break;
     case U_B0: case U_B1: case U_B2: case U_B3: case U_B4: case U_B5: case U_B6:
         if (!d) { ui_wait = i - U_B0; ui_wait_rel = 0; ui_wait_t = p_GetTickCount() + 5000; } break;
-    case U_BDEF:   if (!d) { for (int k = 0; k < PB_N; k++) g_pb[k] = -1; pad_save(); osd(*(int *)0x464570 ? "Pad: default buttons" : "Pad: przyciski domy\x9Clne"); } break;
+    case U_BDEF:   if (!d) { for (int k = 0; k < PB_N; k++) g_pb[k] = -1; pad_save(); osdm(M_PADDEF); } break;
     case U_AUTO:   if (!d) post(ID_UI_LOADA); break;
     case U_RATIO:  post(ID_43 + (G_WIDE + (d < 0 ? 2 : 1)) % 3); break;
     case U_SCALE:  { int s = g_scale + (d < 0 ? -1 : 1); if (s < 1) s = 4; if (s > 4) s = 1; post(ID_SCALE + s - 1); } break;
@@ -782,6 +799,7 @@ static void ui_cancel(void) { if (ui_wait >= 0) { ui_wait = -1; return; } if (ui
 
 /* wolane w kazdej wyswietlanej klatce (box_present) */
 void __cdecl lw_ui_draw(void) {
+    if (game_lang() != menu_lang) menu_translate();
     /* pad: Start otwiera/zamyka, w menu krzyzak/galka + X/O */
     if (p_joyGetPosEx && g_pad) {
         struct { DWORD size, flags, x, y, z, r, u, v, buttons, bnum, pov, res1, res2; } j;
@@ -893,7 +911,28 @@ static void menu_sync(void) {
     chk(ID_INTS, g_ints);
     chk(ID_SMOOTH, g_smooth); chk(ID_FPS, g_fps); chk(ID_FS, g_fs); chk(ID_PAUSEI, g_pause_inactive);
 }
-void __cdecl lw_menu_init(void) { menu_sync(); }
+/* gorny pasek menu w jezyku gry */
+static int menu_lang = -1;
+static void menu_translate(void) {
+    void *m = HMENU_G;
+    if (!m || !p_SetMenuItemInfoW || !p_GetSubMenu) return;
+    int L = game_lang();
+    if (L == menu_lang) return;
+    menu_lang = L;
+    for (int i = 0; i < MENU_N; i++) {
+        struct { unsigned size, mask, type, state, id; void *sub, *bc, *bu; unsigned long data; const unsigned short *text; unsigned cch; void *bmp; } mi;
+        fill(&mi, 0, sizeof mi);
+        mi.size = sizeof mi; mi.mask = 0x40; /* MIIM_STRING */ mi.text = ui_menu_txt[L][i];
+        if (ui_menu_key[i].kind == 'c') p_SetMenuItemInfoW(m, ui_menu_key[i].a, 0, &mi);
+        else {
+            void *parent = m; unsigned pos = ui_menu_key[i].a;
+            if (ui_menu_key[i].depth == 2) { parent = p_GetSubMenu(m, ui_menu_key[i].a); pos = ui_menu_key[i].b; }
+            if (parent) p_SetMenuItemInfoW(parent, pos, 1, &mi);
+        }
+    }
+    if (p_DrawMenuBar && HWND_G && !g_fs) p_DrawMenuBar(HWND_G);
+}
+void __cdecl lw_menu_init(void) { menu_lang = -1; menu_translate(); menu_sync(); }
 
 void __cdecl mod_command(int id) {
     if (id >= ID_43 && id <= ID_1610) set_wide(id - ID_43);
@@ -906,7 +945,7 @@ void __cdecl mod_command(int id) {
     else if (id == ID_KEYS) { g_props_page = 1; ((void (__fastcall *)(void *, int))0x40e2c0)((void *)0x469d70, 0); g_props_page = 0; }
     else if (id == ID_CKBD || id == ID_CPAD) {
         g_pad = id - ID_CKBD; prof_set("Gamepad", g_pad);
-        osd(g_pad ? "Sterowanie: pad + klawiatura" : "Sterowanie: klawiatura");
+        osdm(g_pad ? M_CTRLPAD : M_CTRLKBD);
     } else if (id == ID_PAUSEI) { g_pause_inactive ^= 1; prof_set("PauseInactive", g_pause_inactive); }
     else if (id == ID_SAVE) save_state();
     else if (id == ID_LOADA) { if (g_ui_open) ui_close(); load_state_n(0); }
@@ -914,14 +953,14 @@ void __cdecl mod_command(int id) {
     else if (id == ID_UI_LOAD) { ui_close(); load_state(); }
     else if (id == ID_UI_LOADA) { ui_close(); load_state_n(0); }
     else if (id >= ID_RGDI && id <= ID_RVK) { g_render = id - ID_RGDI; prof_set("Render", g_render); gpu_warned = 0; if (g_render != 2) gl_hide(); if (g_render != 3) vk_hide();
-        osd(g_render == 3 ? "Render: Vulkan" : g_render == 2 ? "Render: OpenGL" : g_render ? "Render: DirectDraw" : "Render: GDI"); }
+        osdm(M_RENDER, g_render == 3 ? L"Vulkan" : g_render == 2 ? L"OpenGL" : g_render ? L"DirectDraw" : L"GDI"); }
     else if (id == ID_INTS) { g_ints ^= 1; prof_set("IntScale", g_ints); }
     else if (id == ID_PADMENU) { ui_open(); ui_page = 2; ui_sel = 0; }
     else if (id == ID_UI_OPEN) ui_open();
     else if (id == ID_UI_CLOSE) ui_close();
     else if (id >= ID_SLOT && id < ID_SLOT + 4) {
         char t[32]; g_slot = id - ID_SLOT + 1; prof_set("Slot", g_slot);
-        SPRINTF(t, "Slot %d", g_slot); osd(t);
+        osdm(M_SLOT, g_slot);
     }
     menu_sync();
 }
@@ -959,8 +998,8 @@ void __cdecl lw_init(void) {
     GP(u, GetDC); GP(u, ReleaseDC); GP(u, GetClientRect); GP(u, GetWindowRect); GP(u, SetWindowPos);
     GP(u, AdjustWindowRectEx); GP(u, GetWindowLongA); GP(u, SetWindowLongA); GP(u, SetMenu);
     GP(u, CheckMenuItem); GP(u, CheckMenuRadioItem); GP(u, MonitorFromWindow); GP(u, GetMonitorInfoA);
-    GP(u, PostMessageA); GP(u, ClientToScreen); GP(u, GetSystemMetrics); GP(u, ShowCursor); GP(u, IsZoomed); GP(u, IsIconic); GP(u, GetActiveWindow); GP(u, DrawMenuBar);
-    GP(g, StretchDIBits); GP(g, SetStretchBltMode); GP(g, SetBrushOrgEx); GP(g, TextOutA);
+    GP(u, PostMessageA); GP(u, GetSubMenu); GP(u, SetMenuItemInfoW); p_wvsprintfW = (void *)I_GetProcAddress(u, "wvsprintfW"); GP(u, ClientToScreen); GP(u, GetSystemMetrics); GP(u, ShowCursor); GP(u, IsZoomed); GP(u, IsIconic); GP(u, GetActiveWindow); GP(u, DrawMenuBar);
+    GP(g, StretchDIBits); GP(g, TextOutW); GP(g, SetStretchBltMode); GP(g, SetBrushOrgEx); GP(g, TextOutA);
     GP(g, SetBkMode); GP(g, SetTextColor); GP(g, SetBkColor); GP(g, PatBlt);
     GP(w, joyGetPosEx); GP(w, joyGetDevCapsA);
 
