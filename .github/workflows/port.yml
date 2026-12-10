@@ -18,7 +18,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
       - name: Build
         run: make -C port -j4
-      - name: Test (bez gry: start i wyjscie)
+      - name: 'Test (bez gry, start i wyjscie)'
         run: cd port && (SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./lomaxplus /tmp || true)
       - uses: actions/upload-artifact@v4
         with:
