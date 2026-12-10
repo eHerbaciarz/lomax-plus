@@ -17,7 +17,12 @@ int      host_key_down(int vk);
 /* obraz: XRGB8888, wiersze od gory */
 void     host_present(const uint32_t *px, int w, int h, int pitch_px);
 int      host_present16(const uint16_t *px, int w, int h, int pitch_px);   /* RGB565; 0 = nieobslugiwane */
-void     host_osd(const char *utf8, int fps);   /* tekst na ekranie (NULL = brak) */
+void     host_osd(const char *utf8, int fps);
+/* 3D: sila 0..1 (suwak 3DS; 0 = brak), obraz dla dwoch oczu RGB565 */
+float    host_stereo(void);
+int      host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, int pitch_px);
+/* ustawienia obrazu z Lomax Plus: filtr 0 brak 1 scanlines 2 CRT 3 Scale2x 4 ostre; wygladzanie; skala calkowita */
+void     host_set_video(int filter, int smooth, int ints);   /* tekst na ekranie (NULL = brak) */
 
 /* dzwiek: callback mieszajacy, stereo s16 */
 typedef void (*HostMixFn)(int16_t *out, int frames);

@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define PT_ADDR 0x5be900u
-static uint32_t pt_present, pt_osd_text, pt_osd_until, pt_fps;
+static uint32_t pt_present, pt_osd_text, pt_osd_until, pt_fps, pt_filter, pt_smooth, pt_ints;
 static uint32_t *g_px; static int g_pxn;
 
 static void plus_osd(void)
@@ -37,6 +37,20 @@ static uint32_t n_lw_present(Cpu *c)
     int wide = (int)rd32(0x5be800);
     int W = wide == 1 ? 424 : wide == 2 ? 384 : 320;
     int w = s->w < W ? s->w : W, h = s->h < 240 ? s->h : 240;
+    if (pt_filter) host_set_video((int)rd32(pt_filter), (int)rd32(pt_smooth), (int)rd32(pt_ints));
+    /* 3D: wlaczone suwakiem, wylaczone w pauzie (menu Lomax Plus czytelne) */
+    float st = rd32(0x52c5f8) ? 0.0f : host_stereo();
+    if (st != g_stereo) g_stereo = st;
+    if (g_stereo > 0 && s->rbits && s->bpp == 16) {
+        /* krawedzie odsloniete przez przesuniecie warstw: czarne w obu oczach */
+        int m = (int)(14.0f * g_stereo + 1.0f);
+        for (int y = 0; y < h; y++) {
+            uint16_t *L = (uint16_t *)gp(s->bits + y * s->pitch), *R = (uint16_t *)(s->rbits + y * s->pitch);
+            for (int x = 0; x < m && x < w; x++) { L[x] = R[x] = 0; L[w - 1 - x] = R[w - 1 - x] = 0; }
+        }
+    }
+    if (g_stereo > 0 && s->rbits && s->bpp == 16 &&
+        host_present_stereo16((const uint16_t *)gp(s->bits), (const uint16_t *)s->rbits, w, h, s->pitch / 2)) { plus_osd(); return 1; }
     if (s->bpp == 16 && host_present16((const uint16_t *)gp(s->bits), w, h, s->pitch / 2)) { plus_osd(); return 1; }
     if (g_pxn < w * h) { free(g_px); g_px = malloc(w * h * 4); g_pxn = w * h; }
     if (s->bpp == 16) {
@@ -136,6 +150,7 @@ void port_plus_init(void)
 {
     if (rd32(PT_ADDR) != 0x5450504cu) { lp_log("Lomax Plus: brak tablicy portu (starsza wersja) - present emulowany\n"); return; }
     pt_present = rd32(PT_ADDR + 8); pt_osd_text = rd32(PT_ADDR + 12); pt_osd_until = rd32(PT_ADDR + 16); pt_fps = rd32(PT_ADDR + 20);
+    if (rd32(PT_ADDR + 4) >= 2) { pt_filter = rd32(PT_ADDR + 32); pt_smooth = rd32(PT_ADDR + 36); pt_ints = rd32(PT_ADDR + 40); }
     uint32_t t = native_thunk("lw_present", n_lw_present, 0);
     /* skok do thunka na poczatku funkcji gry */
     int32_t rel = (int32_t)(t - (pt_present + 5));

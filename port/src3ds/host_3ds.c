@@ -134,27 +134,51 @@ static void frame_done(void)
     audio_pump();
 }
 
-int host_present16(const uint16_t *px, int w, int h, int pitch)
+static int g_3d;
+static void set3d(int on) { if (on != g_3d) { gfxSet3D(on ? true : false); g_3d = on; } }
+
+static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch)
 {
     u16 fw, fh;
-    u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
-    if (w > 400) w = 400; if (h > 240) h = 240;
+    u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, side, &fw, &fh);
+    if (w > 400) w = 400;
+    if (h > 240) h = 240;
     int x0 = (400 - w) / 2, y0 = (240 - h) / 2;
     top_fill_bars(fb, x0, w);
     for (int x = 0; x < w; x++) {
         u16 *col = fb + (x0 + x) * 240 + (239 - y0);
-        const u16 *s = px + x;
-        for (int y = 0; y < h; y++) { *col-- = *s; s += pitch; }
+        const u16 *sp = px + x;
+        for (int y = 0; y < h; y++) { *col-- = *sp; sp += pitch; }
     }
+}
+
+int host_present16(const uint16_t *px, int w, int h, int pitch)
+{
+    set3d(0);
+    draw16(GFX_LEFT, px, w, h, pitch);
     frame_done();
     return 1;
 }
 
+/* 3D: suwak 3DS; obraz dla obu oczu */
+float host_stereo(void) { float s = osGet3DSliderState(); return s > 0.02f ? s : 0.0f; }
+int host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, int pitch)
+{
+    set3d(1);
+    draw16(GFX_LEFT, l, w, h, pitch);
+    draw16(GFX_RIGHT, r, w, h, pitch);
+    frame_done();
+    return 1;
+}
+void host_set_video(int f, int sm, int in) { (void)f; (void)sm; (void)in; }   /* 1:1 bez skalowania - filtry nie dotycza */
+
 void host_present(const uint32_t *px, int w, int h, int pitch)
 {
+    set3d(0);
     u16 fw, fh;
     u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
-    if (w > 400) w = 400; if (h > 240) h = 240;
+    if (w > 400) w = 400;
+    if (h > 240) h = 240;
     int x0 = (400 - w) / 2, y0 = (240 - h) / 2;
     top_fill_bars(fb, x0, w);
     for (int x = 0; x < w; x++) {

@@ -119,36 +119,133 @@ void host_osd(const char *s, int fps)
     g_osd_t = host_ticks();
 }
 
+/* ---- filtry obrazu (ustawienia z menu Lomax Plus: Grafika) */
+static int v_filter, v_smooth, v_ints;
+static SDL_Texture *g_mid, *g_ovl;            /* "ostre": posredni cel; scanlines/CRT: nakladka MOD */
+static int g_mid_w, g_mid_h, g_ovl_kind, g_ovl_w, g_ovl_h;
+static uint32_t *g_s2x; static int g_s2xn;
+static float g_stereo_env;
+
+void host_set_video(int f, int sm, int in) { v_filter = (f >= 0 && f <= 4) ? f : 0; v_smooth = sm & 1; v_ints = in & 1; }
+float host_stereo(void) { return g_stereo_env; }
+
+static void scale2x(const uint32_t *s, int w, int h, int pitch, uint32_t *d)
+{
+    for (int y = 0; y < h; y++) {
+        const uint32_t *r = s + y * pitch, *up = y ? r - pitch : r, *dn = y < h - 1 ? r + pitch : r;
+        uint32_t *o0 = d + (y * 2) * w * 2, *o1 = o0 + w * 2;
+        for (int x = 0; x < w; x++) {
+            uint32_t P = r[x], A = up[x], D = dn[x], B = x < w - 1 ? r[x + 1] : P, C = x ? r[x - 1] : P;
+            uint32_t e0 = P, e1 = P, e2 = P, e3 = P;
+            if (C == A && C != D && A != B) e0 = A;
+            if (A == B && A != C && B != D) e1 = B;
+            if (D == C && D != B && C != A) e2 = C;
+            if (B == D && B != A && D != C) e3 = D;
+            o0[x * 2] = e0; o0[x * 2 + 1] = e1; o1[x * 2] = e2; o1[x * 2 + 1] = e3;
+        }
+    }
+}
+
+static void make_overlay(int kind, int w, int h)
+{
+    if (g_ovl && g_ovl_kind == kind && g_ovl_w == w && g_ovl_h == h) return;
+    if (g_ovl) SDL_DestroyTexture(g_ovl);
+    int tw = kind == 2 ? w * 3 : 1, th = h * 2;
+    uint32_t *p = malloc(tw * th * 4);
+    for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) {
+        int row = (y & 1) ? (kind == 2 ? 150 : 140) : 255;
+        int r = row, g = row, b = row;
+        if (kind == 2) { int k = x % 3; int lo = row * 170 / 255; r = k == 0 ? row : lo; g = k == 1 ? row : lo; b = k == 2 ? row : lo; }
+        p[y * tw + x] = 0xff000000u | (r << 16) | (g << 8) | b;
+    }
+    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+    g_ovl = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, tw, th);
+    SDL_UpdateTexture(g_ovl, NULL, p, tw * 4);
+    SDL_SetTextureBlendMode(g_ovl, SDL_BLENDMODE_MOD);
+    free(p);
+    g_ovl_kind = kind; g_ovl_w = w; g_ovl_h = h;
+}
+
 void host_present(const uint32_t *px, int w, int h, int pitch)
 {
     if (!g_ren) return;
+    int sw = w, sh = h;                        /* rozmiar obrazu gry (proporcje) */
+    if (v_filter == 3) {                       /* Scale2x na procesorze */
+        if (g_s2xn < w * h * 4) { free(g_s2x); g_s2x = malloc(w * h * 16); g_s2xn = w * h * 4; }
+        scale2x(px, w, h, pitch, g_s2x);
+        px = g_s2x; w *= 2; h *= 2; pitch = w;
+    }
     if (!g_tex || w != g_tw || h != g_th) {
         if (g_tex) SDL_DestroyTexture(g_tex);
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, g_smooth ? "linear" : "nearest");
         g_tex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, w, h);
         g_tw = w; g_th = h;
         lp_log("obraz %dx%d\n", w, h);
     }
     SDL_UpdateTexture(g_tex, NULL, px, pitch * 4);
     int ow, oh; SDL_GetRendererOutputSize(g_ren, &ow, &oh);
-    /* proporcje: zrodlo ma piksele kwadratowe w 4:3 przy 320x240 i odpowiednio w trybach szerokich */
-    int dw = ow, dh = ow * h / w;
-    if (dh > oh) { dh = oh; dw = oh * w / h; }
+    int dw, dh;
+    if (v_ints && ow >= sw && oh >= sh) { int k = ow / sw < oh / sh ? ow / sw : oh / sh; dw = sw * k; dh = sh * k; }
+    else { dw = ow; dh = ow * sh / sw; if (dh > oh) { dh = oh; dw = oh * sw / sh; } }
     SDL_Rect dst = { (ow - dw) / 2, (oh - dh) / 2, dw, dh };
     SDL_SetRenderDrawColor(g_ren, 0, 0, 0, 255);
     SDL_RenderClear(g_ren);
-    SDL_RenderCopy(g_ren, g_tex, NULL, &dst);
+    int smooth = v_smooth || g_smooth || v_filter == 2;
+    if (v_filter == 4) {                       /* ostre: calkowite powiekszenie najblizszym, reszta liniowo */
+        int k = dw / sw < dh / sh ? dw / sw : dh / sh; if (k < 1) k = 1;
+        if (!g_mid || g_mid_w != sw * k || g_mid_h != sh * k) {
+            if (g_mid) SDL_DestroyTexture(g_mid);
+            g_mid = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, sw * k, sh * k);
+            g_mid_w = sw * k; g_mid_h = sh * k;
+            if (g_mid) SDL_SetTextureScaleMode(g_mid, SDL_ScaleModeLinear);
+        }
+        if (g_mid && SDL_SetRenderTarget(g_ren, g_mid) == 0) {
+            SDL_SetTextureScaleMode(g_tex, SDL_ScaleModeNearest);
+            SDL_RenderCopy(g_ren, g_tex, NULL, NULL);
+            SDL_SetRenderTarget(g_ren, NULL);
+            SDL_RenderCopy(g_ren, g_mid, NULL, &dst);
+        } else { SDL_SetTextureScaleMode(g_tex, SDL_ScaleModeLinear); SDL_RenderCopy(g_ren, g_tex, NULL, &dst); }
+    } else {
+        SDL_SetTextureScaleMode(g_tex, smooth ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+        SDL_SetTextureBlendMode(g_tex, SDL_BLENDMODE_NONE);
+        SDL_RenderCopy(g_ren, g_tex, NULL, &dst);
+    }
+    if (v_filter == 1 || v_filter == 2) {      /* scanlines / CRT: nakladka mnozaca */
+        make_overlay(v_filter, sw, sh);
+        SDL_RenderCopy(g_ren, g_ovl, NULL, &dst);
+        if (v_filter == 2) {                   /* poswiata: obraz dodany z niska jasnoscia */
+            SDL_SetTextureBlendMode(g_tex, SDL_BLENDMODE_ADD);
+            SDL_SetTextureAlphaMod(g_tex, 72);
+            SDL_SetTextureScaleMode(g_tex, SDL_ScaleModeLinear);
+            SDL_RenderCopy(g_ren, g_tex, NULL, &dst);
+            SDL_SetTextureAlphaMod(g_tex, 255);
+            SDL_SetTextureBlendMode(g_tex, SDL_BLENDMODE_NONE);
+        }
+    }
     SDL_RenderPresent(g_ren);
     g_frames++;
     if (g_shot && g_frames % g_shot_at == 0) {
         char fn[300]; snprintf(fn, sizeof fn, "%s_%04d.bmp", g_shot, g_frames);
-        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom((void *)px, w, h, 32, pitch * 4, SDL_PIXELFORMAT_ARGB8888);
+        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, ow, oh, 32, SDL_PIXELFORMAT_ARGB8888);
+        SDL_RenderReadPixels(g_ren, NULL, SDL_PIXELFORMAT_ARGB8888, s->pixels, s->pitch);
         SDL_SaveBMP(s, fn); SDL_FreeSurface(s);
-        lp_log("zrzut %s (klatka %d)\n", g_shot, g_frames);
     }
 }
 
 int host_present16(const uint16_t *px, int w, int h, int pitch) { (void)px; (void)w; (void)h; (void)pitch; return 0; }
+
+/* 3D na PC/Switch/Vita: tylko test (LP_STEREO=0..1) jako anaglif czerwono-niebieski */
+int host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, int pitch)
+{
+    static uint32_t *buf; static int n;
+    if (n < w * h) { free(buf); buf = malloc(w * h * 4); n = w * h; }
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        uint16_t a = l[y * pitch + x], b = r[y * pitch + x];
+        uint32_t la = (((a >> 11) & 31) * 8 * 77 + ((a >> 5) & 63) * 4 * 150 + (a & 31) * 8 * 29) >> 8;
+        buf[y * w + x] = (la << 16) | ((((b >> 5) & 63) * 4) << 8) | ((b & 31) * 8);
+    }
+    host_present(buf, w, h, w);
+    return 1;
+}
 
 /* ------------------------------------------------ dzwiek */
 static void SDLCALL audio_cb(void *u, Uint8 *stream, int len) { (void)u; g_mix((int16_t *)stream, len / 4); }
@@ -193,6 +290,7 @@ void host_init(int argc, char **argv)
     g_shot = getenv("LP_SHOT");
     if (getenv("LP_SHOT_AT")) g_shot_at = atoi(getenv("LP_SHOT_AT"));
     if (getenv("LP_SMOOTH")) g_smooth = 1;
+    if (getenv("LP_STEREO")) g_stereo_env = (float)atof(getenv("LP_STEREO"));
     if (getenv("LP_NOIDLE")) g_noidle = 1;
     { extern uint32_t g_bp[8]; extern int g_nbp; const char *b = getenv("LP_BP");
       while (b && *b && g_nbp < 8) { g_bp[g_nbp++] = (uint32_t)strtoul(b, (char **)&b, 16); if (*b == ',') b++; } }

@@ -7,7 +7,9 @@ typedef struct {
     int used, w, h, bpp, pitch, primary, backbuf;
     uint32_t bits, pal, back, caps, ckey_lo, ckey_hi, obj, zbuf;
     int has_ckey, locked;
+    uint8_t *rbits;          /* bufor prawego oka (3D na 3DS), pamiec hosta */
 } Surf;
+extern float g_stereo;
 #define MAXS 8192
 #define MAXP 256
 extern Surf g_s[MAXS];

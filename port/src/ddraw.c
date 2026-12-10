@@ -42,7 +42,7 @@ static uint32_t surf_create(int w, int h, int bpp, uint32_t caps)
 {
     int i; for (i = 1; i < MAXS && g_s[i].used; i++);
     if (i == MAXS) return 0;
-    Surf *s = &g_s[i]; memset(s, 0, sizeof *s);
+    Surf *s = &g_s[i]; free(s->rbits); memset(s, 0, sizeof *s);
     s->used = 1; s->w = w; s->h = h; s->bpp = bpp; s->caps = caps;
     s->pitch = ((w * bpp / 8) + 3) & ~3;
     s->bits = g_alloc(s->pitch * h + 16);
@@ -199,7 +199,7 @@ static uint32_t dd_GetAvailableVidMem(Cpu *c) { if (A(2)) wr32(A(2), 0x800000); 
 static uint32_t s_Release(Cpu *c)
 {
     uint32_t o = A(0); uint32_t n = rd32(o + 8) - 1; wr32(o + 8, n);
-    if (!n) { Surf *s = SF(o); if (s) { if (s->back) { Surf *b = SF(s->back); if (b) { g_free(b->bits); b->used = 0; } } g_free(s->bits); s->used = 0; if (o == g_primary) g_primary = 0; } }
+    if (!n) { Surf *s = SF(o); if (s) { if (s->back) { Surf *b = SF(s->back); if (b) { g_free(b->bits); b->used = 0; } } g_free(s->bits); free(s->rbits); s->rbits = NULL; s->used = 0; if (o == g_primary) g_primary = 0; } }
     return n;
 }
 static uint32_t s_AddAttachedSurface(Cpu *c) { Surf *s = SF(A(0)); if (s) s->zbuf = A(1); return DD_OK; }
@@ -236,27 +236,79 @@ static uint32_t s_ReleaseDC(Cpu *c) { gdi_release_dc(A(1)); return DD_OK; }
 static uint32_t s_GetBltStatus(Cpu *c) { (void)c; return DD_OK; }
 static uint32_t s_GetFlipStatus(Cpu *c) { (void)c; return DD_OK; }
 
-static void blit(Surf *d, int dx, int dy, int dw, int dh, Surf *s, int sx, int sy, int sw, int sh, int ckey, int mirror)
+/* ---- wklejanie grafiki: wspolne dla obrazu gry (pamiec goscia) i bufora prawego oka (3D) */
+typedef struct { uint8_t *bits; int pitch, w, h, bpp; } Plane;
+static Plane plane_of(Surf *s) { Plane p = { gp(s->bits), s->pitch, s->w, s->h, s->bpp }; return p; }
+static Plane plane_right(Surf *s) { Plane p = { s->rbits, s->pitch, s->w, s->h, s->bpp }; return p; }
+
+static void blit_p(Plane d, int dx, int dy, int dw, int dh, Plane sp, int sx, int sy, int sw, int sh, int ckey, uint32_t key, int mirror)
 {
-    int bpp = d->bpp / 8;
-    if (!s) return;
-    if (s->bpp != d->bpp) { lp_log("blit: rozne bpp %d->%d\n", s->bpp, d->bpp); return; }
-    uint32_t key = s->ckey_lo;
+    int bpp = d.bpp / 8;
+    if (sp.bpp != d.bpp) { static int once; if (!once++) lp_log("blit: rozne bpp %d->%d\n", sp.bpp, d.bpp); return; }
+    if (dw <= 0 || dh <= 0) return;
     for (int y = 0; y < dh; y++) {
-        int ty = dy + y; if (ty < 0 || ty >= d->h) continue;
+        int ty = dy + y; if (ty < 0 || ty >= d.h) continue;
         int yy = (mirror & 4) ? dh - 1 - y : y;
-        int fy = sy + (int)((int64_t)yy * sh / dh); if (fy < 0 || fy >= s->h) continue;
-        uint8_t *dr = gp(d->bits + ty * d->pitch), *sr = gp(s->bits + fy * s->pitch);
-        if (dw == sw && !ckey && !(mirror & 2) && dx >= 0 && dx + dw <= d->w && sx >= 0 && sx + sw <= s->w) { memmove(dr + dx * bpp, sr + sx * bpp, dw * bpp); continue; }
+        int fy = sy + (int)((int64_t)yy * sh / dh); if (fy < 0 || fy >= sp.h) continue;
+        uint8_t *dr = d.bits + ty * d.pitch, *sr = sp.bits + fy * sp.pitch;
+        if (dw == sw && !ckey && !(mirror & 2)) {
+            int x0 = 0, x1 = dw;
+            if (dx + x0 < 0) x0 = -dx; if (sx + x0 < 0) x0 = -sx;
+            if (dx + x1 > d.w) x1 = d.w - dx; if (sx + x1 > sp.w) x1 = sp.w - sx;
+            if (x1 > x0) memmove(dr + (dx + x0) * bpp, sr + (sx + x0) * bpp, (x1 - x0) * bpp);
+            continue;
+        }
         for (int x = 0; x < dw; x++) {
-            int tx = dx + x; if (tx < 0 || tx >= d->w) continue;
+            int tx = dx + x; if (tx < 0 || tx >= d.w) continue;
             int xx = (mirror & 2) ? dw - 1 - x : x;
-            int fx = sx + (int)((int64_t)xx * sw / dw); if (fx < 0 || fx >= s->w) continue;
-            if (bpp == 1) { uint8_t p = sr[fx]; if (ckey && p == (uint8_t)key) continue; dr[tx] = p; }
-            else if (bpp == 2) { uint16_t p; memcpy(&p, sr + fx * 2, 2); if (ckey && p == (uint16_t)key) continue; memcpy(dr + tx * 2, &p, 2); }
-            else { uint32_t p; memcpy(&p, sr + fx * 4, 4); if (ckey && (p & 0xffffff) == (key & 0xffffff)) continue; memcpy(dr + tx * 4, &p, 4); }
+            int fx = sx + (int)((int64_t)xx * sw / dw); if (fx < 0 || fx >= sp.w) continue;
+            if (bpp == 2) { uint16_t q; memcpy(&q, sr + fx * 2, 2); if (ckey && q == (uint16_t)key) continue; memcpy(dr + tx * 2, &q, 2); }
+            else if (bpp == 1) { uint8_t q = sr[fx]; if (ckey && q == (uint8_t)key) continue; dr[tx] = q; }
+            else { uint32_t q; memcpy(&q, sr + fx * 4, 4); if (ckey && (q & 0xffffff) == (key & 0xffffff)) continue; memcpy(dr + tx * 4, &q, 4); }
         }
     }
+}
+static void fill_p(Plane d, int dx, int dy, int dw, int dh, uint32_t col)
+{
+    for (int y = dy; y < dy + dh; y++) { if (y < 0 || y >= d.h) continue;
+        for (int x = dx; x < dx + dw; x++) { if (x < 0 || x >= d.w) continue;
+            uint8_t *q = d.bits + y * d.pitch + x * d.bpp / 8;
+            if (d.bpp == 8) *q = (uint8_t)col; else if (d.bpp == 16) { uint16_t v = (uint16_t)col; memcpy(q, &v, 2); } else memcpy(q, &col, 4); } }
+}
+
+/* ---- 3D stereo (3DS): warstwy gry przesuwane w bok jak w ReClaw */
+float g_stereo;                         /* sila 0..1 w tej klatce (0 = brak 3D) */
+#define STEREO_MAX 14.0f                /* px przy pelnym suwaku */
+#define LAYER_CALL 0x404e04u            /* powrot z Blt w petli warstw gry (edi = warstwa*4) */
+static float layer_depth(int L)
+{
+    if (L < 144) { float d = (144 - L) / 112.0f; return d > 1 ? 1 : d; }   /* tla: w glab ekranu */
+    if (L <= 160) return 0;                                               /* plaszczyzna akcji */
+    float d = -(L - 160) / 95.0f; return d < -1 ? -1 : d;                 /* pierwszy plan, HUD: przed ekran */
+}
+static int stereo_off(float depth) { float v = depth * g_stereo * STEREO_MAX; return (int)(v + (v >= 0 ? 0.5f : -0.5f)); }
+static void stereo_mark(Surf *d)
+{
+    if (d->rbits) return;
+    d->rbits = calloc(1, d->pitch * d->h);
+    if (d->rbits) memcpy(d->rbits, gp(d->bits), d->pitch * d->h);
+}
+
+static void blit(Surf *d, int dx, int dy, int dw, int dh, Surf *s, int sx, int sy, int sw, int sh, int ckey, int mirror)
+{
+    if (!s) return;
+    int layer = rd32(cpu.r[ESP]) == LAYER_CALL ? (int)(cpu.r[EDI] / 4) : -1;
+    if (g_stereo > 0 && (layer >= 0 || (s->rbits && !d->primary))) stereo_mark(d);
+    if (g_stereo > 0 && d->rbits) {
+        int off;
+        if (layer >= 0) off = stereo_off(layer_depth(layer));
+        else if (s->rbits) off = 0;                 /* kopia gotowej klatki (np. powiekszenie) */
+        else off = stereo_off(-0.6f);               /* elementy spoza petli warstw: HUD */
+        blit_p(plane_of(d), dx - off, dy, dw, dh, plane_of(s), sx, sy, sw, sh, ckey, s->ckey_lo, mirror);
+        blit_p(plane_right(d), dx + off, dy, dw, dh, s->rbits ? plane_right(s) : plane_of(s), sx, sy, sw, sh, ckey, s->ckey_lo, mirror);
+        return;
+    }
+    blit_p(plane_of(d), dx, dy, dw, dh, plane_of(s), sx, sy, sw, sh, ckey, s->ckey_lo, mirror);
 }
 static void rect_of(Surf *s, uint32_t r, int *x, int *y, int *w, int *h)
 {
@@ -269,23 +321,17 @@ static uint32_t s_Blt(Cpu *c)
     uint32_t fl = A(4), fx = A(5);
     if (!d) return DDERR_GENERIC;
     int dx, dy, dw, dh; rect_of(d, A(1), &dx, &dy, &dw, &dh);
-    if (getenv("LP_DBGBLT") && host_ticks() > (uint32_t)atoi(getenv("LP_DBGBLT")) && dx < 40 && dy < 40 && dx + dw > 0) {
-        static int n; if (n++ < 60) lp_log("Blt dst %d,%d %dx%d fl=%x src=%dx%d bpp%d ck=%d key=%x\n", dx, dy, dw, dh, fl,
-            s ? s->w : 0, s ? s->h : 0, s ? s->bpp : 0, s ? s->has_ckey : 0, s ? s->ckey_lo : 0);
+    if (getenv("LP_DBGLAYER") && host_ticks() > (uint32_t)atoi(getenv("LP_DBGLAYER"))) {
+        static int n; if (n++ < 4000) lp_log("L ret=%08x edi=%x dst=%d,%d src=%dx%d\n", rd32(cpu.r[ESP]), cpu.r[EDI], dx, dy, s ? s->w : 0, s ? s->h : 0);
     }
     if (fl & 0x400) {           /* COLORFILL */
         uint32_t col = rd32(fx + 80);
-        for (int y = dy; y < dy + dh; y++) { if (y < 0 || y >= d->h) continue;
-            for (int x = dx; x < dx + dw; x++) { if (x < 0 || x >= d->w) continue;
-                uint8_t *p = gp(d->bits + y * d->pitch + x * d->bpp / 8);
-                if (d->bpp == 8) *p = (uint8_t)col; else if (d->bpp == 16) { uint16_t v = (uint16_t)col; memcpy(p, &v, 2); } else memcpy(p, &col, 4); } }
+        fill_p(plane_of(d), dx, dy, dw, dh, col);
+        if (g_stereo > 0 && d->rbits) fill_p(plane_right(d), dx, dy, dw, dh, col);
     } else if (s) {
         int sx, sy, sw, sh; rect_of(s, A(3), &sx, &sy, &sw, &sh);
         int mir = (fl & 0x800) && fx ? (int)(rd32(fx + 4) & 6) : 0;
         if (fl & 0x10000) { s->ckey_lo = rd32(fx + 0x48); }          /* KEYSRCOVERRIDE: ddckSrcColorkey */
-        static uint32_t seen[16]; int k; uint32_t fk = fl & ~0x1008800u;
-        for (k = 0; k < 16 && seen[k] && seen[k] != fk; k++);
-        if (fk && k < 16 && !seen[k]) { seen[k] = fk; lp_log("Blt: flagi %08x\n", fl); }
         blit(d, dx, dy, dw, dh, s, sx, sy, sw, sh, (fl & 0x18000) != 0, mir);
     }
     if (d->primary) surf_present(d);

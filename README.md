@@ -33,7 +33,7 @@ The `port/` folder contains a native port for Nintendo Switch (homebrew), PS Vit
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `f9f6695bed7a4b4fb310c4f85e030bb3`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `592b7e9ebed0b251f98283940f1fe326`).
 
 ## Installation
 

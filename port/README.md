@@ -26,6 +26,11 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 - Obraz w trybie 16:10 (384×240) na górnym ekranie 400×240, bez skalowania. Dolny ekran: komunikaty Lomax Plus i FPS.
 - Dźwięk wymaga zrzutu firmware DSP (`/3ds/dspfirm.cdc`, program DSP1).
 - Przyciski wg pozycji jak na PSX: B (dolny) – skok, Start – menu Lomax Plus.
+- **3D**: suwak 3D włącza głębię jak w ReClaw – tła chowają się w głąb ekranu, Lomax i przeciwnicy są na powierzchni, pierwszy plan i HUD wychodzą przed ekran. W pauzie (menu Lomax Plus) 3D się wyłącza.
+
+## Filtry obrazu (PC, Switch, Vita)
+
+Ustawiane jak w Lomax Plus: menu w grze → Grafika → Filtr / Wygładzanie / skala całkowita. Dostępne: brak, Scanlines, CRT (maska RGB + poświata), Scale2x, Ostre (powiększenie całkowite + wygładzenie reszty). Na 3DS obraz jest 1:1, więc filtry się nie stosują.
 
 ## Sterowanie
 
