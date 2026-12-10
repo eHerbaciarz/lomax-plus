@@ -137,18 +137,52 @@ static void frame_done(void)
 static int g_3d;
 static void set3d(int on) { if (on != g_3d) { gfxSet3D(on ? true : false); g_3d = on; } }
 
+/* ---- filtry na 3DS (obraz 1:1): ustawienia z menu Lomax Plus -> Grafika
+ * Scanlines: co druga linia przyciemniona; CRT: linie + zmiekczenie w poziomie;
+ * Wygladzanie: rozciagniecie na cala szerokosc 400 px z interpolacja. */
+static int v_filter, v_smooth;
+void host_set_video(int f, int sm, int in) { (void)in; v_filter = f; v_smooth = sm & 1; }
+
+static inline u16 dark75(u16 c) { return c - ((c >> 2) & 0x39e7); }
+static inline u16 mix565(u16 a, u16 b, int t)          /* t 0..256: udzial b */
+{
+    int r = (((a >> 11) & 31) * (256 - t) + ((b >> 11) & 31) * t) >> 8;
+    int g = (((a >> 5) & 63) * (256 - t) + ((b >> 5) & 63) * t) >> 8;
+    int bl = ((a & 31) * (256 - t) + (b & 31) * t) >> 8;
+    return (u16)((r << 11) | (g << 5) | bl);
+}
+static inline u16 soft565(u16 l, u16 c, u16 r)        /* 1:2:1 */
+{
+    int R = (((l >> 11) & 31) + ((c >> 11) & 31) * 2 + ((r >> 11) & 31)) >> 2;
+    int G = (((l >> 5) & 63) + ((c >> 5) & 63) * 2 + ((r >> 5) & 63)) >> 2;
+    int B = ((l & 31) + (c & 31) * 2 + (r & 31)) >> 2;
+    return (u16)((R << 11) | (G << 5) | B);
+}
+
 static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch)
 {
     u16 fw, fh;
     u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, side, &fw, &fh);
-    if (w > 400) w = 400;
     if (h > 240) h = 240;
-    int x0 = (400 - w) / 2, y0 = (240 - h) / 2;
-    top_fill_bars(fb, x0, w);
-    for (int x = 0; x < w; x++) {
+    int y0 = (240 - h) / 2;
+    int stretch = v_smooth || w > 400;               /* 424 (16:9) zawsze trzeba zmiescic w 400 */
+    int ow = stretch ? 400 : w, x0 = (400 - ow) / 2;
+    top_fill_bars(fb, x0, ow);
+    int scan = v_filter == 1 || v_filter == 2, crt = v_filter == 2;
+    uint32_t step = stretch ? (uint32_t)(((uint64_t)(w - 1) << 16) / (ow - 1)) : 0x10000;
+    for (int x = 0; x < ow; x++) {
+        uint32_t fx = (uint32_t)x * step;
+        int sx = (int)(fx >> 16), t = (int)((fx >> 8) & 0xff);
+        if (sx >= w - 1) { sx = w - 1; t = 0; }
         u16 *col = fb + (x0 + x) * 240 + (239 - y0);
-        const u16 *sp = px + x;
-        for (int y = 0; y < h; y++) { *col-- = *sp; sp += pitch; }
+        const u16 *sp = px + sx;
+        for (int y = 0; y < h; y++, sp += pitch) {
+            u16 c = *sp;
+            if (t) c = mix565(c, sp[1], t);
+            if (crt) c = soft565(sx ? sp[-1] : c, c, sx < w - 1 ? sp[1] : c);
+            if (scan && (y & 1)) c = dark75(c);
+            *col-- = c;
+        }
     }
 }
 
@@ -170,25 +204,17 @@ int host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, in
     frame_done();
     return 1;
 }
-void host_set_video(int f, int sm, int in) { (void)f; (void)sm; (void)in; }   /* 1:1 bez skalowania - filtry nie dotycza */
 
 void host_present(const uint32_t *px, int w, int h, int pitch)
 {
-    set3d(0);
-    u16 fw, fh;
-    u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
-    if (w > 400) w = 400;
-    if (h > 240) h = 240;
-    int x0 = (400 - w) / 2, y0 = (240 - h) / 2;
-    top_fill_bars(fb, x0, w);
-    for (int x = 0; x < w; x++) {
-        u16 *col = fb + (x0 + x) * 240 + (239 - y0);
-        const uint32_t *s = px + x;
-        for (int y = 0; y < h; y++) {
-            uint32_t c = *s; s += pitch;
-            *col-- = (u16)(((c >> 8) & 0xf800) | ((c >> 5) & 0x07e0) | ((c >> 3) & 0x1f));
-        }
+    static u16 *buf; static int n;
+    if (n < w * h) { free(buf); buf = malloc(w * h * 2); n = w * h; }
+    for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+        uint32_t c = px[y * pitch + x];
+        buf[y * w + x] = (u16)(((c >> 8) & 0xf800) | ((c >> 5) & 0x07e0) | ((c >> 3) & 0x1f));
     }
+    set3d(0);
+    draw16(GFX_LEFT, buf, w, h, w);
     frame_done();
 }
 

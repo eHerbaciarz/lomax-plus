@@ -28,9 +28,12 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 - Przyciski wg pozycji jak na PSX: B (dolny) – skok, Start – menu Lomax Plus.
 - **3D**: suwak 3D włącza głębię jak w ReClaw – tła chowają się w głąb ekranu, Lomax i przeciwnicy są na powierzchni, pierwszy plan i HUD wychodzą przed ekran. W pauzie (menu Lomax Plus) 3D się wyłącza.
 
-## Filtry obrazu (PC, Switch, Vita)
+## Filtry obrazu
 
-Ustawiane jak w Lomax Plus: menu w grze → Grafika → Filtr / Wygładzanie / skala całkowita. Dostępne: brak, Scanlines, CRT (maska RGB + poświata), Scale2x, Ostre (powiększenie całkowite + wygładzenie reszty). Na 3DS obraz jest 1:1, więc filtry się nie stosują.
+Ustawiane jak w Lomax Plus: menu w grze → Grafika → Filtr / Wygładzanie / skala całkowita.
+
+- **PC (Linux), Switch, Vita**: brak, Scanlines, CRT (maska RGB + poświata), Scale2x, Ostre (powiększenie całkowite + wygładzenie reszty), wygładzanie, skala całkowita.
+- **3DS** (obraz 1:1 na ekranie 400×240): Scanlines (co druga linia przyciemniona), CRT (linie + zmiękczenie w poziomie), Wygładzanie = rozciągnięcie na całą szerokość 400 px. Tryb 16:9 (424 px) jest zawsze zwężany do 400. Działa też w 3D.
 
 ## Sterowanie
 
