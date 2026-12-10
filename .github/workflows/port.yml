@@ -42,14 +42,14 @@ jobs:
   vita:
     runs-on: ubuntu-latest
     env:
-      VITASDK: /usr/local/vitasdk
+      VITASDK: /home/runner/vitasdk
     steps:
       - uses: actions/checkout@v4
       - name: VitaSDK
         run: |
           sudo apt-get update && sudo apt-get install -y cmake git curl bzip2 xz-utils
           git clone --depth 1 https://github.com/vitasdk/vdpm /tmp/vdpm
-          cd /tmp/vdpm && sudo mkdir -p $VITASDK && sudo chown $USER $VITASDK
+          cd /tmp/vdpm
           ./bootstrap-vitasdk.sh
           export PATH=$VITASDK/bin:$PATH
           ./install-all.sh
