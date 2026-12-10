@@ -20,6 +20,10 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 - No-CD; CD music can be replaced by `MUSIC\TRACKnn` files in **FLAC, OGG, MP3 or WAV** (decoded by `LOMAXPLUS_AUDIO.DLL`), with music volume in the in-game menu.
 - Diagnostic log `LOMAX_PLUS.LOG` (with crash report).
 
+## Switch / PS Vita port (experimental)
+
+The `port/` folder contains a native port for Nintendo Switch (homebrew), PS Vita and PC (Linux): an x86 interpreter plus a small Windows/DirectX compatibility layer on SDL2. It runs your own `LOMAX.EXE` with Lomax Plus applied in memory – no game code is included. See [port/README.md](port/README.md) (Polish). Builds: GitHub Actions → Artifacts.
+
 ## Supported versions
 
 `LOMAX.EXE` dated 1997-04-03 – both known releases:
@@ -29,7 +33,7 @@ Unofficial enhancement patch for **The Adventures of Lomax** (PC, Psygnosis 1996
 | `9a057d3cf9f8deac1949fb6ac477379b` | release with the Polish installer |
 | `83a7d4413ce950e9b5e96025bf1313c0` | English release |
 
-Both produce the same `LOMAX_PLUS.EXE` (MD5 `51e3a61411a44dd10fe7802ec4e614a6`).
+Both produce the same `LOMAX_PLUS.EXE` (MD5 `f9f6695bed7a4b4fb310c4f85e030bb3`).
 
 ## Installation
 

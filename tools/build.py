@@ -395,6 +395,9 @@ assert len(cblob) < RAW - 0x3000
 _end=max(int(l.split()[0],16) for l in _nm.splitlines() if len(l.split())==3 and l.split()[1] in 'bBdDtTrR')
 assert _end < CAVE + RAW, ('C blob+bss przekracza sekcje', hex(_end))
 sec[0x3000:0x3000+len(cblob)] = cblob
+# tablica dla portu (Switch/Vita/PC): adresy funkcji i zmiennych bloba pod stalym adresem VARS+0x100
+_pt = struct.pack('<8I', 0x5450504c, 1, C['lw_present'], _sym('_osd_text'), _sym('_osd_until'), _sym('_g_fps'), _sym('_fb'), 0)
+sec[0x2900:0x2900+len(_pt)] = _pt
 # no-CD: brak urzadzenia cdaudio -> graj dalej bez muzyki z CD (zamiast okna 'wloz plyte')
 assert bytes(buf[off(0x40350a):off(0x40350a)+2]) == bytes.fromhex('752f')
 buf[off(0x40350a)] = 0xEB

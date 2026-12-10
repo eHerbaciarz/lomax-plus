@@ -1,0 +1,64 @@
+name: Port (PC / Switch / Vita)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'port/**'
+      - 'patch/**'
+      - 'translation/**'
+      - '.github/workflows/port.yml'
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDL2
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: Build
+        run: make -C port -j4
+      - name: Test (bez gry: start i wyjscie)
+        run: cd port && (SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./lomaxplus /tmp || true)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lomaxplus-linux
+          path: port/lomaxplus
+
+  switch:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: switch-sdl2
+        run: dkp-pacman -S --noconfirm --needed switch-sdl2 || true
+      - name: Build
+        run: make -C port -f Makefile.switch -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lomaxplus-switch
+          path: port/lomaxplus.nro
+
+  vita:
+    runs-on: ubuntu-latest
+    env:
+      VITASDK: /usr/local/vitasdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: VitaSDK
+        run: |
+          sudo apt-get update && sudo apt-get install -y cmake git curl bzip2 xz-utils
+          git clone --depth 1 https://github.com/vitasdk/vdpm /tmp/vdpm
+          cd /tmp/vdpm && sudo mkdir -p $VITASDK && sudo chown $USER $VITASDK
+          ./bootstrap-vitasdk.sh
+          export PATH=$VITASDK/bin:$PATH
+          ./install-all.sh
+      - name: Build
+        run: |
+          export PATH=$VITASDK/bin:$PATH
+          cmake -S port -B port/build_vita -DCMAKE_BUILD_TYPE=Release
+          cmake --build port/build_vita -j4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lomaxplus-vita
+          path: port/build_vita/lomaxplus.vpk

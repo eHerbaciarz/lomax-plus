@@ -14,3 +14,11 @@ GAME.TXT
 GAME_ORIG.TXT
 build/
 __pycache__/
+port/build/
+port/build_switch/
+port/build_vita/
+port/lomaxplus
+port/*.nro
+port/*.nacp
+port/*.elf
+port/*.vpk
