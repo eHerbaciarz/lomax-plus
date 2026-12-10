@@ -22,3 +22,6 @@ port/*.nro
 port/*.nacp
 port/*.elf
 port/*.vpk
+port/build_3ds/
+port/*.3dsx
+port/*.smdh

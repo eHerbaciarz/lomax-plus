@@ -9,6 +9,23 @@
 static uint32_t pt_present, pt_osd_text, pt_osd_until, pt_fps;
 static uint32_t *g_px; static int g_pxn;
 
+static void plus_osd(void)
+{
+    /* komunikat OSD z Lomax Plus (UTF-16) */
+    if (pt_osd_text && rd16(pt_osd_text) && (int32_t)(rd32(pt_osd_until) - host_ticks()) > 0) {
+        char u[300]; int j = 0;
+        for (int i = 0; i < 95 && rd16(pt_osd_text + i * 2) && j < 290; i++) {
+            uint16_t ch = rd16(pt_osd_text + i * 2);
+            if (ch < 0x80) u[j++] = (char)ch;
+            else if (ch < 0x800) { u[j++] = (char)(0xc0 | (ch >> 6)); u[j++] = (char)(0x80 | (ch & 63)); }
+            else { u[j++] = (char)(0xe0 | (ch >> 12)); u[j++] = (char)(0x80 | ((ch >> 6) & 63)); u[j++] = (char)(0x80 | (ch & 63)); }
+        }
+        u[j] = 0;
+        host_osd(u, -1);
+    } else host_osd("", -1);
+    host_osd(NULL, pt_fps && rd32(pt_fps) ? 1 : 0);
+}
+
 /* odpowiednik lw_present: klatka z powierzchni gry prosto na ekran hosta */
 static uint32_t n_lw_present(Cpu *c)
 {
@@ -20,6 +37,7 @@ static uint32_t n_lw_present(Cpu *c)
     int wide = (int)rd32(0x5be800);
     int W = wide == 1 ? 424 : wide == 2 ? 384 : 320;
     int w = s->w < W ? s->w : W, h = s->h < 240 ? s->h : 240;
+    if (s->bpp == 16 && host_present16((const uint16_t *)gp(s->bits), w, h, s->pitch / 2)) { plus_osd(); return 1; }
     if (g_pxn < w * h) { free(g_px); g_px = malloc(w * h * 4); g_pxn = w * h; }
     if (s->bpp == 16) {
         static uint32_t lut[65536]; static int lut_ok;
@@ -40,19 +58,7 @@ static uint32_t n_lw_present(Cpu *c)
             for (int x = 0; x < w; x++) g_px[y * w + x] = pal ? pal[row[x]] : row[x] * 0x010101u;
         }
     }
-    /* komunikat OSD z Lomax Plus (UTF-16) */
-    if (pt_osd_text && rd16(pt_osd_text) && (int32_t)(rd32(pt_osd_until) - host_ticks()) > 0) {
-        char u[300]; int j = 0;
-        for (int i = 0; i < 95 && rd16(pt_osd_text + i * 2) && j < 290; i++) {
-            uint16_t ch = rd16(pt_osd_text + i * 2);
-            if (ch < 0x80) u[j++] = (char)ch;
-            else if (ch < 0x800) { u[j++] = (char)(0xc0 | (ch >> 6)); u[j++] = (char)(0x80 | (ch & 63)); }
-            else { u[j++] = (char)(0xe0 | (ch >> 12)); u[j++] = (char)(0x80 | ((ch >> 6) & 63)); u[j++] = (char)(0x80 | (ch & 63)); }
-        }
-        u[j] = 0;
-        host_osd(u, -1);
-    } else host_osd("", -1);
-    host_osd(NULL, pt_fps && rd32(pt_fps) ? 1 : 0);
+    plus_osd();
     host_present(g_px, w, h, w);
     return 1;
 }

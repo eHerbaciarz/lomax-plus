@@ -16,11 +16,13 @@ int      host_key_down(int vk);
 
 /* obraz: XRGB8888, wiersze od gory */
 void     host_present(const uint32_t *px, int w, int h, int pitch_px);
+int      host_present16(const uint16_t *px, int w, int h, int pitch_px);   /* RGB565; 0 = nieobslugiwane */
 void     host_osd(const char *utf8, int fps);   /* tekst na ekranie (NULL = brak) */
 
 /* dzwiek: callback mieszajacy, stereo s16 */
 typedef void (*HostMixFn)(int16_t *out, int frames);
-int      host_audio_start(int rate, HostMixFn fn);
+int      host_audio_start(int rate, HostMixFn fn);   /* ustawia g_out_rate */
+extern int g_out_rate;
 void     host_audio_lock(int lock);
 
 /* pad: przyciski w ukladzie XInput (bity), osie -32768..32767 */

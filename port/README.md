@@ -1,4 +1,4 @@
-# Lomax Plus – port na Switch, PS Vita i PC (wersja testowa)
+# Lomax Plus – port na Switch, PS Vita, 3DS i PC (wersja testowa)
 
 Port uruchamia oryginalny **LOMAX.EXE** z Twojej kopii gry razem z **Lomax Plus** (16:9, menu w grze, zapisy stanu, muzyka z plików, polski tekst) na Nintendo Switch (homebrew), PS Vita (HENkaku) i PC (Linux/macOS).
 
@@ -12,11 +12,20 @@ Skopiuj z płyty / zainstalowanej gry do folderu:
 |---|---|---|
 | Switch | `sdmc:/switch/lomaxplus/` | `lomaxplus.nro` (w tym samym folderze) |
 | PS Vita | `ux0:data/lomaxplus/` | zainstaluj `lomaxplus.vpk` (VitaShell) |
+| 3DS / New 3DS | `sdmc:/3ds/lomaxplus/` | `lomaxplus.3dsx` (Homebrew Launcher) |
 | PC | dowolny | `./lomaxplus /sciezka/do/gry` |
 
 Potrzebne pliki gry: `LOMAX.EXE`, `GAME.TXT`, foldery `WORLDS`, `SFX`, `AMBIENT`, `JINGLES` (i opcjonalnie `DEMOS`). Muzyka (opcjonalnie): `MUSIC/TRACK02.OGG` … (FLAC/OGG/MP3/WAV) – jak w Lomax Plus na PC.
 
 Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast LOMAX.EXE może też leżeć gotowy `LOMAX_PLUS.EXE` (>= 0.6.6).
+
+### 3DS
+
+- Zalecany **New 3DS / New 2DS XL** (804 MHz). Na zwykłym 3DS gra może zwalniać.
+- Uruchamiaj przez Homebrew Launcher z przejęciem tytułu (przytrzymaj R przy starcie gry), żeby program dostał pełną pamięć (potrzebuje ok. 50 MB).
+- Obraz w trybie 16:10 (384×240) na górnym ekranie 400×240, bez skalowania. Dolny ekran: komunikaty Lomax Plus i FPS.
+- Dźwięk wymaga zrzutu firmware DSP (`/3ds/dspfirm.cdc`, program DSP1).
+- Przyciski wg pozycji jak na PSX: B (dolny) – skok, Start – menu Lomax Plus.
 
 ## Sterowanie
 
@@ -27,6 +36,7 @@ Pad w układzie PSX (jak w Lomax Plus): skok – dolny przycisk, Start – menu 
 - PC: `make` (SDL2-dev)
 - Switch: `make -f Makefile.switch` (devkitPro: devkitA64, libnx, switch-sdl2)
 - Vita: `cmake -S . -B build_vita && cmake --build build_vita` (VitaSDK z SDL2)
+- 3DS: `make -f Makefile.3ds` (devkitARM, libctru; bez SDL)
 
 Gotowe paczki buduje GitHub Actions (`.github/workflows/port.yml`) – zakładka **Actions** → ostatni przebieg → Artifacts.
 

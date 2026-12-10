@@ -5,8 +5,13 @@
 #include <stdint.h>
 #include <string.h>
 
-#define GMEM_SIZE  0x04000000u          /* 64 MB */
+#define GMEM_SIZE  0x04000000u          /* 64 MB przestrzeni adresowej (maska) */
 #define GMEM_MASK  (GMEM_SIZE - 1)
+#if defined(__3DS__) || defined(LP_SMALLMEM)
+#define GMEM_ALLOC 0x02800000u          /* 3DS: przydzielamy tylko 40 MB */
+#else
+#define GMEM_ALLOC GMEM_SIZE
+#endif
 
 extern uint8_t *g_mem;
 

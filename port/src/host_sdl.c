@@ -148,6 +148,8 @@ void host_present(const uint32_t *px, int w, int h, int pitch)
     }
 }
 
+int host_present16(const uint16_t *px, int w, int h, int pitch) { (void)px; (void)w; (void)h; (void)pitch; return 0; }
+
 /* ------------------------------------------------ dzwiek */
 static void SDLCALL audio_cb(void *u, Uint8 *stream, int len) { (void)u; g_mix((int16_t *)stream, len / 4); }
 int host_audio_start(int rate, HostMixFn fn)
@@ -155,6 +157,7 @@ int host_audio_start(int rate, HostMixFn fn)
     SDL_AudioSpec want = { 0 }, have;
     want.freq = rate; want.format = AUDIO_S16SYS; want.channels = 2; want.samples = 1024; want.callback = audio_cb;
     g_mix = fn;
+    g_out_rate = rate;
     g_adev = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
     if (!g_adev) { lp_log("audio: %s\n", SDL_GetError()); return 0; }
     SDL_PauseAudioDevice(g_adev, 0);
@@ -228,6 +231,7 @@ void host_shutdown(void)
 {
     lp_log("koniec: %llu instrukcji w %u ms (%.1f MIPS), klatek %d\n", (unsigned long long)cpu.icount, host_ticks() - 1000,
            cpu.icount / 1000.0 / (host_ticks() - 999), g_frames);
+    { extern uint32_t heap_used(void); lp_log("sterta goscia: %u KB\n", heap_used() / 1024); }
     if (g_adev) SDL_CloseAudioDevice(g_adev);
     SDL_Quit();
 }

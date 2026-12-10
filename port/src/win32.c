@@ -154,6 +154,7 @@ static uint32_t brk_take(uint32_t n)
     return a;
 }
 
+uint32_t heap_used(void) { return g_brk - HEAP_BASE; }
 uint32_t g_alloc(uint32_t size)
 {
     uint32_t need = size + 16, blk;
@@ -297,7 +298,7 @@ extern const char *g_exe_name;
 
 int lp_main(int argc, char **argv)
 {
-    g_mem = calloc(1, GMEM_SIZE + 64);
+    g_mem = calloc(1, GMEM_ALLOC + 64);
     if (!g_mem) { fprintf(stderr, "brak pamieci\n"); return 1; }
     host_init(argc, argv);
     kernel32_init(); user32_init(); gdi32_init(); ddraw_init(); misc_init();

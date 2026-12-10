@@ -14,3 +14,6 @@ lp_game_pl:
     .incbin "translation/GAME_PL.txt"
 lp_game_pl_end:
     .byte 0
+#if defined(__linux__) && defined(__ELF__)
+    .section .note.GNU-stack,"",%progbits
+#endif

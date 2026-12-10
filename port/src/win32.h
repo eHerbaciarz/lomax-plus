@@ -12,8 +12,8 @@
 #define STATIC_END    0x00100000u
 #define STACK_TOP     0x003f0000u
 #define STACK_SIZE    0x00200000u
-#define HEAP_BASE     0x01000000u
-#define HEAP_END      GMEM_SIZE
+#define HEAP_BASE     0x00800000u   /* obraz EXE z Lomax Plus konczy sie na 0x7dc000 */
+#define HEAP_END      GMEM_ALLOC
 
 typedef uint32_t (*ApiFn)(Cpu *c);
 typedef struct { const char *dll, *name; ApiFn fn; int nargs; } ApiDef;   /* nargs<0: cdecl */

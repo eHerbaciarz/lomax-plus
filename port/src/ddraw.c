@@ -334,6 +334,7 @@ typedef struct {
 } DSB;
 #define MAXB 64
 static DSB g_b[MAXB];
+int g_out_rate = 44100;
 static uint32_t vt_ds, vt_dsb;
 static int g_audio_ok;
 
@@ -355,7 +356,7 @@ static void mix(int16_t *out, int frames)
         if (!b->used || !b->playing || !b->size) continue;
         int bps = b->ch * b->bits / 8;
         uint32_t nsamp = b->size / bps;
-        uint64_t step = ((uint64_t)(b->freq ? b->freq : b->rate) << 16) / 44100;
+        uint64_t step = ((uint64_t)(b->freq ? b->freq : b->rate) << 16) / g_out_rate;
         uint64_t pos = b->pos_fp;
         uint8_t *base = gp(b->buf);
         for (int f = 0; f < frames; f++) {

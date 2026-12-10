@@ -68,7 +68,7 @@ static unsigned dec_read(Dec *d, int16_t *out, unsigned n)
 void music_mix(int32_t *acc, int frames)
 {
     if (!g_playing || g_paused || !g_dec.kind) return;
-    uint32_t step = (uint32_t)(((uint64_t)g_dec.rate << 16) / 44100);
+    uint32_t step = (uint32_t)(((uint64_t)g_dec.rate << 16) / g_out_rate);
     for (int f = 0; f < frames; f++) {
         while (g_buf_pos >= g_buf_n) {
             g_buf_n = (int)dec_read(&g_dec, g_buf, 4096);
