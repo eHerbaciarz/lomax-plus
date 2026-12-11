@@ -3,7 +3,7 @@ CC ?= gcc
 CFLAGS ?= -O2 -g
 CFLAGS += -Wall -Wno-unused-function -Wno-misleading-indentation $(shell sdl2-config --cflags)
 LDLIBS += $(shell sdl2-config --libs) -lm
-SRC = src/cpu.c src/fpu.c src/win32.c src/kernel32.c src/user32.c src/gdi32.c src/ddraw.c src/d3d.c src/raster.c src/misc.c src/music.c src/port_plus.c src/host_sdl.c
+SRC = src/cpu.c src/fpu.c src/win32.c src/kernel32.c src/user32.c src/gdi32.c src/ddraw.c src/d3d.c src/raster.c src/misc.c src/music.c src/port_plus.c src/touch.c src/host_sdl.c
 OBJ = $(SRC:src/%.c=build/%.o) build/embed.o
 
 lomaxplus: $(OBJ)

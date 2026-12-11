@@ -21,6 +21,11 @@ int _newlib_heap_size_user = 192 * 1024 * 1024;
 #define DEF_DIR "ux0:data/lomaxplus"
 #define SCR_W 960
 #define SCR_H 544
+#elif defined(__ANDROID__)
+#define PLATFORM "Android"
+#define DEF_DIR NULL                      /* ustalane w host_init: <pamiec aplikacji>/lomaxplus */
+#define SCR_W 1280
+#define SCR_H 720
 #else
 #define PLATFORM "PC"
 #define DEF_DIR "."
@@ -50,8 +55,16 @@ static int g_nscr, g_scr_i;
 int lp_mkdir(const char *p) { return mkdir(p, 0777); }
 
 /* ------------------------------------------------ klawiatura: SDL -> VK */
+int touch_event(const SDL_Event *e, SDL_Renderer *ren);
+void touch_draw(SDL_Renderer *ren);
+void touch_init(int force);
+void touch_hide(void);
+int touch_enabled(void);
+uint32_t touch_bits(void);
+
 static uint32_t sdl2vk(SDL_Keycode k)
 {
+    if (k == SDLK_AC_BACK) return 0x70;     /* Android "wstecz" = F1 = menu Lomax Plus */
     if (k >= 'a' && k <= 'z') return (uint32_t)(k - 32);
     if (k >= '0' && k <= '9') return (uint32_t)k;
     switch (k) {
@@ -78,14 +91,25 @@ static int push_key(HostEvent *e, int down, uint32_t vk)
 
 int host_poll(HostEvent *e)
 {
-    if (g_scr_i < g_nscr && host_ticks() >= g_scr[g_scr_i].t) {
+    if (g_scr_i < g_nscr && host_ticks() >= g_scr[g_scr_i].t && g_scr[g_scr_i].down >= 2) {
+        /* test dotyku: f = palec w dol (x,y w promilach), g = palec w gore */
+        SDL_Event te; memset(&te, 0, sizeof te);
+        te.type = g_scr[g_scr_i].down == 2 ? SDL_FINGERDOWN : SDL_FINGERUP;
+        te.tfinger.fingerId = 1;
+        te.tfinger.x = (g_scr[g_scr_i].vk >> 12) / 1000.0f; te.tfinger.y = (g_scr[g_scr_i].vk & 0xfff) / 1000.0f;
+        g_scr_i++;
+        SDL_PushEvent(&te);
+    }
+    if (g_scr_i < g_nscr && host_ticks() >= g_scr[g_scr_i].t && g_scr[g_scr_i].down < 2) {
         int r = push_key(e, g_scr[g_scr_i].down, g_scr[g_scr_i].vk);
         g_scr_i++;
         if (r) return 1;
     }
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
+        if (touch_event(&ev, g_ren)) continue;
         switch (ev.type) {
+        case SDL_CONTROLLERBUTTONDOWN: touch_hide(); break;
         case SDL_QUIT: if (getenv("LP_NOQUIT")) break; e->type = HE_QUIT; return 1;
         case SDL_KEYDOWN: if (ev.key.repeat) { e->type = HE_KEYDOWN; e->vk = sdl2vk(ev.key.keysym.sym); e->scan = 0; if (e->vk) return 1; break; }
             if (push_key(e, 1, sdl2vk(ev.key.keysym.sym))) return 1; break;
@@ -221,6 +245,7 @@ void host_present(const uint32_t *px, int w, int h, int pitch)
             SDL_SetTextureBlendMode(g_tex, SDL_BLENDMODE_NONE);
         }
     }
+    touch_draw(g_ren);
     SDL_RenderPresent(g_ren);
     g_frames++;
     if (g_shot && g_frames % g_shot_at == 0) {
@@ -265,7 +290,12 @@ void host_audio_lock(int l) { if (g_adev) { if (l) SDL_LockAudioDevice(g_adev); 
 /* ------------------------------------------------ pad */
 int host_pad(uint32_t *b, int ax[6])
 {
-    if (!g_pad) return 0;
+    if (!g_pad) {
+        if (!touch_enabled()) return 0;
+        for (int i = 0; i < 6; i++) ax[i] = 0;
+        *b = touch_bits();
+        return 1;
+    }
     static const SDL_GameControllerButton map[] = {
         SDL_CONTROLLER_BUTTON_A, SDL_CONTROLLER_BUTTON_B, SDL_CONTROLLER_BUTTON_X, SDL_CONTROLLER_BUTTON_Y,
         SDL_CONTROLLER_BUTTON_LEFTSHOULDER, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, SDL_CONTROLLER_BUTTON_BACK,
@@ -277,7 +307,7 @@ int host_pad(uint32_t *b, int ax[6])
     if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_LEFT)) r |= 1u << 18;
     if (SDL_GameControllerGetButton(g_pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT)) r |= 1u << 19;
     for (int i = 0; i < 6; i++) ax[i] = SDL_GameControllerGetAxis(g_pad, (SDL_GameControllerAxis)i);
-    *b = r;
+    *b = r | touch_bits();
     return 1;
 }
 
@@ -285,6 +315,10 @@ int host_pad(uint32_t *b, int ax[6])
 void host_init(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : DEF_DIR;
+#if defined(__ANDROID__)
+    char adir[400];
+    if (!dir) { const char *ext = SDL_AndroidGetExternalStoragePath(); snprintf(adir, sizeof adir, "%s/lomaxplus", ext ? ext : "/sdcard/lomaxplus"); mkdir(adir, 0777); dir = adir; }
+#endif
     snprintf(g_gamedir, sizeof g_gamedir, "%s", dir);
     if (getenv("LP_VERBOSE")) g_verbose = atoi(getenv("LP_VERBOSE"));
     g_shot = getenv("LP_SHOT");
@@ -298,7 +332,7 @@ void host_init(int argc, char **argv)
     while (sc && *sc && g_nscr < 64) {
         unsigned t, vk; char d;
         if (sscanf(sc, "%u:%c:%x", &t, &d, &vk) != 3) break;
-        g_scr[g_nscr].t = t; g_scr[g_nscr].down = d == 'd'; g_scr[g_nscr].vk = vk; g_nscr++;
+        g_scr[g_nscr].t = t; g_scr[g_nscr].down = d == 'd' ? 1 : d == 'f' ? 2 : d == 'g' ? 3 : 0; g_scr[g_nscr].vk = vk; g_nscr++;
         sc = strchr(sc, ','); if (sc) sc++;
     }
     if (getenv("LP_EXE")) g_exe_name = getenv("LP_EXE");
@@ -306,14 +340,30 @@ void host_init(int argc, char **argv)
     char p[600]; struct stat st;
     snprintf(p, sizeof p, "%s/%s", g_gamedir, g_exe_name);
     if (stat(p, &st) != 0) g_exe_name = "LOMAX.EXE";
+    snprintf(p, sizeof p, "%s/%s", g_gamedir, g_exe_name);
+    { extern void path_fix_case(char *p, int skip); path_fix_case(p, (int)strlen(g_gamedir) + 1); }
+    if (stat(p, &st) != 0) {
+        char msg[900];
+        snprintf(msg, sizeof msg, "Nie znaleziono gry.\n\nSkopiuj pliki The Adventures of Lomax (LOMAX.EXE, GAME.TXT, WORLDS, SFX, AMBIENT, JINGLES, opcjonalnie MUSIC) do folderu:\n\n%s", g_gamedir);
+        SDL_Init(SDL_INIT_VIDEO);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Lomax Plus", msg, NULL);
+        SDL_Quit();
+        exit(1);
+    }
 
 #if defined(__SWITCH__)
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");   /* uklad wg pozycji (jak PSX): dolny = skok */
 #endif
+#if defined(__ANDROID__)
+    touch_init(1);
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#else
+    touch_init(getenv("LP_TOUCH") != NULL);
+#endif
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER);
     g_t0 = SDL_GetTicks();
     Uint32 wf = SDL_WINDOW_SHOWN;
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__ANDROID__)
     wf |= SDL_WINDOW_FULLSCREEN;
 #else
     if (getenv("LP_FULLSCREEN")) wf |= SDL_WINDOW_FULLSCREEN_DESKTOP; else wf |= SDL_WINDOW_RESIZABLE;

@@ -1,0 +1,8 @@
+// Lomax Plus - port na Androida (SDL2). SDL2: git clone -b release-2.30.10 https://github.com/libsdl-org/SDL app/jni/SDL
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'com.android.tools.build:gradle:8.1.1' }
+}
+allprojects {
+    repositories { google(); mavenCentral() }
+}

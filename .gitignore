@@ -25,3 +25,9 @@ port/*.vpk
 port/build_3ds/
 port/*.3dsx
 port/*.smdh
+port/android/app/jni/SDL/
+port/android/.gradle/
+port/android/build/
+port/android/app/build/
+port/android/app/.cxx/
+port/android/local.properties

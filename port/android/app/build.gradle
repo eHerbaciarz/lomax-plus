@@ -1,0 +1,30 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace "pl.herbaciarz.lomaxplus"
+    compileSdkVersion 34
+    defaultConfig {
+        applicationId "pl.herbaciarz.lomaxplus"
+        minSdkVersion 21
+        targetSdkVersion 34
+        versionCode 70
+        versionName "0.7.0"
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_APP_PLATFORM=android-21", "-DANDROID_STL=c++_static"
+                abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86_64'
+            }
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false }
+    }
+    sourceSets.main {
+        // klasy Java SDL2 prosto ze zrodel SDL (app/jni/SDL)
+        java.srcDirs += 'jni/SDL/android-project/app/src/main/java'
+    }
+    externalNativeBuild {
+        cmake { path 'jni/CMakeLists.txt' }
+    }
+    lint { abortOnError false }
+}

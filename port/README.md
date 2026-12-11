@@ -1,4 +1,4 @@
-# Lomax Plus – port na Switch, PS Vita, 3DS i PC (wersja testowa)
+# Lomax Plus – port na Switch, PS Vita, 3DS, Androida i PC (wersja testowa)
 
 Port uruchamia oryginalny **LOMAX.EXE** z Twojej kopii gry razem z **Lomax Plus** (16:9, menu w grze, zapisy stanu, muzyka z plików, polski tekst) na Nintendo Switch (homebrew), PS Vita (HENkaku) i PC (Linux/macOS).
 
@@ -13,6 +13,7 @@ Skopiuj z płyty / zainstalowanej gry do folderu:
 | Switch | `sdmc:/switch/lomaxplus/` | `lomaxplus.nro` (w tym samym folderze) |
 | PS Vita | `ux0:data/lomaxplus/` | zainstaluj `lomaxplus.vpk` (VitaShell) |
 | 3DS / New 3DS | `sdmc:/3ds/lomaxplus/` | `lomaxplus.3dsx` (Homebrew Launcher) |
+| Android 5+ | `Android/data/pl.herbaciarz.lomaxplus/files/lomaxplus/` | zainstaluj `app-debug.apk` |
 | PC | dowolny | `./lomaxplus /sciezka/do/gry` |
 
 Potrzebne pliki gry: `LOMAX.EXE`, `GAME.TXT`, foldery `WORLDS`, `SFX`, `AMBIENT`, `JINGLES` (i opcjonalnie `DEMOS`). Muzyka (opcjonalnie): `MUSIC/TRACK02.OGG` … (FLAC/OGG/MP3/WAV) – jak w Lomax Plus na PC.
@@ -28,11 +29,18 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 - Przyciski wg pozycji jak na PSX: B (dolny) – skok, Start – menu Lomax Plus.
 - **3D**: suwak 3D włącza głębię jak w ReClaw – tła chowają się w głąb ekranu, Lomax i przeciwnicy są na powierzchni, pierwszy plan i HUD wychodzą przed ekran. W pauzie (menu Lomax Plus) 3D się wyłącza.
 
+### Android
+
+- Po pierwszym uruchomieniu aplikacja tworzy folder na grę i pokazuje jego ścieżkę. Pliki najłatwiej skopiować z komputera przez kabel USB (na Androidzie 11+ wiele menedżerów plików nie widzi folderu `Android/data`).
+- Przyciski na ekranie w układzie PSX: krzyżak, ✕ ○ □ △, L, R, Select i Start (na dole, na środku). Po wciśnięciu przycisku na padzie (Bluetooth/USB) znikają; dotknięcie ekranu pokazuje je z powrotem.
+- Przycisk „wstecz” otwiera menu Lomax Plus.
+- Na ekranach dotykowych Switcha i Vity przyciski pojawiają się po pierwszym dotknięciu.
+
 ## Filtry obrazu
 
 Ustawiane jak w Lomax Plus: menu w grze → Grafika → Filtr / Wygładzanie / skala całkowita.
 
-- **PC (Linux), Switch, Vita**: brak, Scanlines, CRT (maska RGB + poświata), Scale2x, Ostre (powiększenie całkowite + wygładzenie reszty), wygładzanie, skala całkowita.
+- **PC (Linux), Switch, Vita, Android**: brak, Scanlines, CRT (maska RGB + poświata), Scale2x, Ostre (powiększenie całkowite + wygładzenie reszty), wygładzanie, skala całkowita.
 - **3DS** (obraz 1:1 na ekranie 400×240): Scanlines (co druga linia przyciemniona), CRT (linie + zmiękczenie w poziomie), Wygładzanie = rozciągnięcie na całą szerokość 400 px. Tryb 16:9 (424 px) jest zawsze zwężany do 400. Działa też w 3D.
 
 ## Sterowanie
@@ -45,6 +53,7 @@ Pad w układzie PSX (jak w Lomax Plus): skok – dolny przycisk, Start – menu 
 - Switch: `make -f Makefile.switch` (devkitPro: devkitA64, libnx, switch-sdl2)
 - Vita: `cmake -S . -B build_vita && cmake --build build_vita` (VitaSDK z SDL2)
 - 3DS: `make -f Makefile.3ds` (devkitARM, libctru; bez SDL)
+- Android: `git clone -b release-2.30.10 https://github.com/libsdl-org/SDL android/app/jni/SDL`, potem `gradle -p android assembleDebug` (Android SDK + NDK)
 
 Gotowe paczki buduje GitHub Actions (`.github/workflows/port.yml`) – zakładka **Actions** → ostatni przebieg → Artifacts.
 

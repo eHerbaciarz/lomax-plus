@@ -78,7 +78,8 @@ static uint32_t n_lw_present(Cpu *c)
 }
 
 /* ---------- wczytanie EXE: LOMAX_PLUS.EXE albo LOMAX.EXE + wbudowana latka ---------- */
-extern const uint8_t lp_patch_bin[], lp_patch_bin_end[], lp_game_pl[], lp_game_pl_end[];
+extern const uint8_t lp_patch_bin[], lp_game_pl[];
+extern const uint32_t lp_patch_bin_size, lp_game_pl_size;
 extern const char *g_exe_name;
 static uint32_t crc32b(const uint8_t *p, long n)
 {
@@ -106,7 +107,7 @@ int plus_load_exe(uint8_t **out, long *n)
     if (strcmp(g_exe_name, "LOMAX.EXE") && (b = file_read(g_exe_name, n))) { *out = b; lp_log("EXE: %s\n", g_exe_name); return 1; }
     long sn; uint8_t *src = file_read("LOMAX.EXE", &sn);
     if (!src) return 0;
-    const uint8_t *pt = lp_patch_bin; long pn = lp_patch_bin_end - lp_patch_bin;
+    const uint8_t *pt = lp_patch_bin; long pn = (long)lp_patch_bin_size;
     uint32_t scrc = crc32b(src, sn), tcrc = rdle(pt + 4), tsize = rdle(pt + 8), nk = rdle(pt + 12);
     int known = 0;
     for (uint32_t i = 0; i < nk; i++) if (rdle(pt + 16 + i * 4) == scrc) known = 1;
@@ -133,7 +134,7 @@ int plus_game_txt(void)
 {
     long gn; uint8_t *g = file_read("GAME.TXT", &gn);
     if (!g) return 0;
-    long pl = lp_game_pl_end - lp_game_pl;
+    long pl = (long)lp_game_pl_size;
     long at = -1, cnt = 0;
     for (long i = 0; i < gn; i++) if (g[i] == '@') { if (at < 0) at = i; cnt++; }
     if (at < 0 || cnt < 4 || (gn >= 16 && !memcmp(g, lp_game_pl, 16))) { free(g); return 0; }
