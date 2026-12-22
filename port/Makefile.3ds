@@ -21,7 +21,7 @@ APP_AUTHOR  := Herbaciarz
 ARCH     := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS   := -g -Wall -Wno-unused-function -Wno-misleading-indentation -O3 -mword-relocations -ffunction-sections $(ARCH)
 CFLAGS   += $(INCLUDE) -D__3DS__
-ASFLAGS  := -g $(ARCH) -I$(TOPDIR)/..
+ASFLAGS  := -g $(ARCH) -I$(TOPDIR)/.. -Wa,-I$(TOPDIR)/..
 LDFLAGS  = -specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 LIBS     := -lctru -lm
 LIBDIRS  := $(CTRULIB)
