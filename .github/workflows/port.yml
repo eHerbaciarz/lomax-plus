@@ -13,13 +13,18 @@ on:
 
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04      # starszy system = paczka dziala tez na starszych dystrybucjach (glibc 2.35+)
     steps:
       - uses: actions/checkout@v4
       - name: SDL2
         run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
       - name: Build
         run: make -C port -j4
+      - name: Najwyzsza wymagana wersja glibc
+        run: |
+          V=$(objdump -T port/lomaxplus | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -Vu | tail -1)
+          echo "glibc $V"
+          [ "$(printf '%s\n' "$V" 2.35 | sort -V | tail -1)" = 2.35 ]
       - name: 'Test (bez gry, start i wyjscie)'
         run: cd port && (SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./lomaxplus /tmp || true)
       - uses: actions/upload-artifact@v4
