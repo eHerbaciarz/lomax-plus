@@ -28,6 +28,13 @@ VIAddVersionKey "LegalCopyright" "Herbaciarz (latka); The Adventures of Lomax (c
 !include "LogicLib.nsh"
 
 !define MUI_ABORTWARNING
+; grafika: ikona i logo Lomax Plus (installer/gfx)
+!define MUI_ICON "${ROOT}\installer\gfx\lomaxplus.ico"
+!define MUI_UNICON "${ROOT}\installer\gfx\lomaxplus.ico"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ROOT}\installer\gfx\welcome.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "${ROOT}\installer\gfx\header.bmp"
 !define MUI_WELCOMEPAGE_TITLE "$(T_WelcomeTitle)"
 !define MUI_WELCOMEPAGE_TEXT "$(T_WelcomeText)"
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(T_DirTop)"
@@ -120,14 +127,15 @@ Section "Lomax Plus" SecMain
   SetOutPath "$INSTDIR"
   File "/oname=LomaxPlus_CZYTAJ.txt" "${ROOT}\docs\CZYTAJ.txt"
   File "${ROOT}\build\LOMAXPLUS_AUDIO.DLL"
+  File "/oname=LomaxPlus.ico" "${ROOT}\installer\gfx\lomaxplus.ico"
   CreateDirectory "$INSTDIR\MUSIC"
   WriteUninstaller "$INSTDIR\LomaxPlus_Odinstaluj.exe"
 
   ; skroty: pulpit i menu Start (folder roboczy = folder gry)
   SetShellVarContext current
-  CreateShortCut "$DESKTOP\Lomax Plus.lnk" "$INSTDIR\LOMAX_PLUS.EXE" "" "$INSTDIR\LOMAX_PLUS.EXE" 0 SW_SHOWNORMAL "" "Lomax Plus"
+  CreateShortCut "$DESKTOP\Lomax Plus.lnk" "$INSTDIR\LOMAX_PLUS.EXE" "" "$INSTDIR\LomaxPlus.ico" 0 SW_SHOWNORMAL "" "Lomax Plus"
   CreateDirectory "$SMPROGRAMS\Lomax Plus"
-  CreateShortCut "$SMPROGRAMS\Lomax Plus\Lomax Plus.lnk" "$INSTDIR\LOMAX_PLUS.EXE" "" "$INSTDIR\LOMAX_PLUS.EXE" 0
+  CreateShortCut "$SMPROGRAMS\Lomax Plus\Lomax Plus.lnk" "$INSTDIR\LOMAX_PLUS.EXE" "" "$INSTDIR\LomaxPlus.ico" 0
   CreateShortCut "$SMPROGRAMS\Lomax Plus\$(S_Readme).lnk" "$INSTDIR\LomaxPlus_CZYTAJ.txt"
   CreateShortCut "$SMPROGRAMS\Lomax Plus\$(S_Uninst).lnk" "$INSTDIR\LomaxPlus_Odinstaluj.exe"
 
@@ -136,7 +144,7 @@ Section "Lomax Plus" SecMain
   WriteRegStr HKLM "${UKEY}" "DisplayName" "Lomax Plus ${VERSION}"
   WriteRegStr HKLM "${UKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKLM "${UKEY}" "Publisher" "Herbaciarz"
-  WriteRegStr HKLM "${UKEY}" "DisplayIcon" "$INSTDIR\LOMAX_PLUS.EXE"
+  WriteRegStr HKLM "${UKEY}" "DisplayIcon" "$INSTDIR\LomaxPlus.ico"
   WriteRegStr HKLM "${UKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKLM "${UKEY}" "URLInfoAbout" "https://github.com/eHerbaciarz/lomax-plus"
   WriteRegStr HKLM "${UKEY}" "UninstallString" '"$INSTDIR\LomaxPlus_Odinstaluj.exe"'
@@ -152,6 +160,7 @@ Section "Uninstall"
   Delete "$INSTDIR\LOMAX_PLUS.EXE"
   Delete "$INSTDIR\LomaxPlus_CZYTAJ.txt"
   Delete "$INSTDIR\LOMAXPLUS_AUDIO.DLL"
+  Delete "$INSTDIR\LomaxPlus.ico"
   RMDir "$INSTDIR\MUSIC"
   ; przywroc oryginalny GAME.TXT
   IfFileExists "$INSTDIR\GAME_ORIG.TXT" 0 +3
