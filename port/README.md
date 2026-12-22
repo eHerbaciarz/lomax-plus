@@ -13,7 +13,7 @@ Skopiuj z płyty / zainstalowanej gry do folderu:
 | Switch | `sdmc:/switch/lomaxplus/` | `lomaxplus.nro` (w tym samym folderze) |
 | PS Vita | `ux0:data/lomaxplus/` | zainstaluj `lomaxplus.vpk` (VitaShell) |
 | 3DS / New 3DS | `sdmc:/3ds/lomaxplus/` | `lomaxplus.3dsx` (Homebrew Launcher) |
-| Android 5+ | `Android/data/pl.herbaciarz.lomaxplus/files/lomaxplus/` | zainstaluj `app-debug.apk` |
+| Android 5+ | `Games/Lomax/` w pamięci telefonu | zainstaluj `app-debug.apk` |
 | PC | dowolny | `./lomaxplus /sciezka/do/gry` |
 
 Potrzebne pliki gry: `LOMAX.EXE`, `GAME.TXT`, foldery `WORLDS`, `SFX`, `AMBIENT`, `JINGLES` (i opcjonalnie `DEMOS`). Muzyka (opcjonalnie): `MUSIC/TRACK02.OGG` … (FLAC/OGG/MP3/WAV) – jak w Lomax Plus na PC.
@@ -31,7 +31,9 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 
 ### Android
 
-- Po pierwszym uruchomieniu aplikacja tworzy folder na grę i pokazuje jego ścieżkę. Pliki najłatwiej skopiować z komputera przez kabel USB (na Androidzie 11+ wiele menedżerów plików nie widzi folderu `Android/data`).
+- Gra leży w publicznym folderze **`Games/Lomax`** (np. `/storage/emulated/0/Games/Lomax`) – można ją tam wgrać dowolnym menedżerem plików albo przez USB.
+- Przy pierwszym uruchomieniu aplikacja prosi o dostęp do plików (Android 11+: „Dostęp do wszystkich plików” w ustawieniach; Android 6–10: zwykłe pozwolenie). Folder `Games/Lomax` tworzy sama; jeśli gry w nim nie ma, pokazuje komunikat ze ścieżką.
+- Bez zgody na dostęp do plików gra uruchamia się z folderu aplikacji `Android/data/pl.herbaciarz.lomaxplus/files/lomaxplus/`.
 - Przyciski na ekranie w układzie PSX: krzyżak, ✕ ○ □ △, L, R, Select i Start (na dole, na środku). Po wciśnięciu przycisku na padzie (Bluetooth/USB) znikają; dotknięcie ekranu pokazuje je z powrotem.
 - Przycisk „wstecz” otwiera menu Lomax Plus.
 - Na ekranach dotykowych Switcha i Vity przyciski pojawiają się po pierwszym dotknięciu.
