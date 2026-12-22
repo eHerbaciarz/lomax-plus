@@ -103,3 +103,9 @@ Nieoficjalny patch do **The Adventures of Lomax** (PC, 1996): obraz 16:9 i 16:10
 **Instalacja:** najprościej instalatorem `LomaxPlus-<wersja>-Setup.exe` – wskazujesz folder z grą, a on tworzy `LOMAX_PLUS.EXE`, polski `GAME.TXT` i skrót **Lomax Plus** na pulpicie. Albo: zainstaluj Pythona 3, uruchom `python patch.py "C:\ścieżka\do\gry"` (albo skopiuj repozytorium do folderu gry i kliknij `patch.bat`), potem uruchamiaj `LOMAX_PLUS.EXE`. Działa z obiema wersjami `LOMAX.EXE` (wydanie z polskim instalatorem i angielskie). Bez Pythona: `patch/lomax-plus.ips` nałożony programem Floating IPS na kopię `LOMAX.EXE`.
 
 Pełny opis po polsku: [`docs/CZYTAJ.txt`](docs/CZYTAJ.txt) (kodowanie Windows-1250).
+
+## Licencja / License
+
+Lomax Plus jest darmowy do własnego użytku. Rozpowszechnianie, przeróbki i użycie kodu w innych projektach: tylko za zgodą autora. Szczegóły: [LICENSE](LICENSE).
+
+Lomax Plus is free for personal use. Redistribution, modified versions and use of the code in other projects require the author's permission. See [LICENSE](LICENSE).

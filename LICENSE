@@ -1,0 +1,46 @@
+Lomax Plus
+Copyright (c) 2026 Herbaciarz. Wszelkie prawa zastrzeżone / All rights reserved.
+
+
+POLSKI
+
+1. Możesz za darmo pobrać Lomax Plus, zainstalować go i używać na własny,
+   niekomercyjny użytek razem z własną kopią gry The Adventures of Lomax.
+2. Możesz podawać link do tego repozytorium, do wydań i do strony projektu,
+   nagrywać filmy z gry oraz robić zrzuty ekranu.
+3. Bez wcześniejszej zgody autora nie wolno: rozpowszechniać kodu ani paczek
+   w innych miejscach, publikować zmienionych wersji, włączać kodu do innych
+   projektów ani sprzedawać Lomax Plus.
+4. O zgodę możesz poprosić na GitHubie: https://github.com/eHerbaciarz/lomax-plus/issues
+5. Licencja nie ogranicza praw, które daje Ci regulamin GitHuba (przeglądanie
+   i fork w ramach serwisu) ani przepisy prawa.
+6. Program jest udostępniany taki, jaki jest, bez żadnej gwarancji. W zakresie
+   dozwolonym przez prawo autor nie odpowiada za szkody wynikłe z jego używania.
+
+
+ENGLISH
+
+1. You may download, install and use Lomax Plus free of charge for your own
+   non-commercial use, together with your own copy of The Adventures of Lomax.
+2. You may link to this repository, its releases and the project page, record
+   gameplay videos and take screenshots.
+3. Without the author's prior permission you may not: redistribute the code or
+   the packages elsewhere, publish modified versions, include the code in other
+   projects, or sell Lomax Plus.
+4. You can ask for permission on GitHub: https://github.com/eHerbaciarz/lomax-plus/issues
+5. This license does not limit the rights granted to you by the GitHub Terms of
+   Service (viewing and forking within the service) or by applicable law.
+6. The software is provided "as is", without warranty of any kind. To the extent
+   permitted by law, the author is not liable for damages arising from its use.
+
+
+INNE PRAWA / THIRD-PARTY RIGHTS
+
+- The Adventures of Lomax: prawa do gry należą do jej właścicieli. Repozytorium
+  nie zawiera plików gry, a projekt nie jest z nimi powiązany.
+  All rights to the game belong to their respective owners. This repository
+  contains no game files and is not affiliated with them.
+- third_party/ (dr_flac, dr_mp3, dr_wav, stb_vorbis) oraz SDL2 i inne biblioteki
+  użyte przy budowaniu paczek mają własne licencje i ta licencja ich nie dotyczy.
+  third_party/ (dr_flac, dr_mp3, dr_wav, stb_vorbis), SDL2 and other libraries
+  used in the builds keep their own licenses and are not covered by this one.
