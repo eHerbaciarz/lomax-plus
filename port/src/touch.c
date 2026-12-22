@@ -1,5 +1,6 @@
 /* Lomax Plus port - przyciski dotykowe (Android, ekran dotykowy Switcha/Vity, test na PC: LP_TOUCH=1)
- * Uklad PSX: krzyzak po lewej, krzyzyk/kolko/kwadrat/trojkat po prawej, L1/R1, Select/Start u gory.
+ * Uklad PSX: galka po lewej (plywajaca - srodek tam, gdzie dotkniesz), krzyzyk/kolko/kwadrat/trojkat po prawej,
+ * L1/R1, Select/Start na dole. Galka daje os analogowa i kierunki (8 stron) jak krzyzak.
  * Bity jak XInput: 0 A(dol) 1 B(prawo) 2 X(lewo) 3 Y(gora) 4 LB 5 RB 6 Back 7 Start, 16-19 krzyzak. */
 #include <SDL.h>
 #include <math.h>
@@ -14,8 +15,11 @@ static int g_enabled, g_visible;
 static struct { SDL_FingerID id; int ctl; uint32_t bits; } g_f[10];
 static uint32_t g_bits;
 static SDL_Texture *g_disc;
+static float g_sx, g_sy, g_kx, g_ky;     /* srodek galki i polozenie palca (px) */
+static int g_stick_on, g_ax, g_ay;      /* osie -32767..32767 */
 
 int touch_enabled(void) { return g_enabled; }
+void touch_axes(int *x, int *y) { *x = g_ax; *y = g_ay; }
 uint32_t touch_bits(void) { return g_bits; }
 void touch_hide(void) { g_visible = 0; }
 
@@ -49,19 +53,26 @@ static uint32_t dpad_bits(float dx, float dy)
     return b;
 }
 
+static void stick_move(float x, float y)
+{
+    float R = g_tb[T_DPAD].r, dx = x - g_sx, dy = y - g_sy, len = sqrtf(dx * dx + dy * dy);
+    if (len > R) { dx *= R / len; dy *= R / len; }
+    g_kx = g_sx + dx; g_ky = g_sy + dy;
+    g_ax = (int)(dx / R * 32767); g_ay = (int)(dy / R * 32767);
+}
+
 static int hit(float x, float y, uint32_t *bits)
 {
-    TBtn *p = &g_tb[T_DPAD];
-    float dx = x - p->cx, dy = y - p->cy;
-    if (dx * dx + dy * dy < (p->r * 1.6f) * (p->r * 1.6f)) { *bits = dpad_bits(dx, dy); return T_DPAD; }
     int best = -1; float bd = 1e9f;
     for (int i = T_A; i < T_N; i++) {
         float ex = x - g_tb[i].cx, ey = y - g_tb[i].cy, dd = ex * ex + ey * ey, lim = g_tb[i].r * 1.45f;
         if (dd < lim * lim && dd < bd) { bd = dd; best = i; }
     }
     static const uint32_t bit[T_N] = { 0, 1, 2, 4, 8, 16, 32, 64, 128 };
-    *bits = best >= 0 ? bit[best] : 0;
-    return best;
+    if (best >= 0) { *bits = bit[best]; return best; }
+    if (x < g_ow * 0.45f && y > g_oh * 0.25f) { *bits = 0; return T_DPAD; }    /* lewa strona: galka */
+    *bits = 0;
+    return -1;
 }
 
 static void recompute(void) { g_bits = 0; for (int i = 0; i < 10; i++) if (g_f[i].id) g_bits |= g_f[i].bits; }
@@ -81,9 +92,17 @@ int touch_event(const SDL_Event *e, SDL_Renderer *ren)
         if (slot < 0) return 1;
         g_f[slot].id = id;
         g_f[slot].ctl = hit(x, y, &g_f[slot].bits);
+        if (g_f[slot].ctl == T_DPAD) {                 /* galka: srodek w miejscu dotkniecia (nie za blisko krawedzi) */
+            float R = g_tb[T_DPAD].r;
+            g_sx = x < R * 1.1f ? R * 1.1f : x; g_sy = y > g_oh - R * 1.1f ? g_oh - R * 1.1f : y;
+            g_stick_on = 1; stick_move(x, y);
+        }
     } else if (slot >= 0) {
-        if (e->type == SDL_FINGERUP) { g_f[slot].id = 0; g_f[slot].bits = 0; }
-        else if (g_f[slot].ctl == T_DPAD) g_f[slot].bits = dpad_bits(x - g_tb[T_DPAD].cx, y - g_tb[T_DPAD].cy);
+        if (e->type == SDL_FINGERUP) {
+            if (g_f[slot].ctl == T_DPAD) { g_stick_on = 0; g_ax = g_ay = 0; }
+            g_f[slot].id = 0; g_f[slot].bits = 0;
+        }
+        else if (g_f[slot].ctl == T_DPAD) { stick_move(x, y); g_f[slot].bits = dpad_bits(x - g_sx, y - g_sy); }
         else if (g_f[slot].ctl >= T_A && g_f[slot].ctl <= T_Y) {     /* przesuwanie miedzy przyciskami */
             uint32_t b; int c = hit(x, y, &b);
             if (c >= T_A && c <= T_Y) { g_f[slot].ctl = c; g_f[slot].bits = b; }
@@ -169,22 +188,14 @@ void touch_draw(SDL_Renderer *ren)
     int w, h; SDL_GetRendererOutputSize(ren, &w, &h); layout(w, h);
     if (!g_disc) make_disc(ren);
     SDL_SetRenderDrawBlendMode(ren, SDL_BLENDMODE_BLEND);
-    /* krzyzak: tarcza + 4 strzalki */
-    TBtn *dp = &g_tb[T_DPAD];
-    disc(ren, dp, 1.0f, (g_bits >> 16) & 15, 200, 200, 200);
-    for (int k = 0; k < 4; k++) {
-        static const int dir[4][2] = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } };
-        int on = (g_bits >> (16 + k)) & 1;
-        float cx = dp->cx + dir[k][0] * dp->r * 0.62f, cy = dp->cy + dir[k][1] * dp->r * 0.62f, s = dp->r * 0.2f;
-        SDL_FPoint p[4];
-        float fx = (float)dir[k][0], fy = (float)dir[k][1];
-        p[0] = (SDL_FPoint){ cx + fx * s, cy + fy * s };
-        p[1] = (SDL_FPoint){ cx - fx * s * 0.6f - fy * s, cy - fy * s * 0.6f - fx * s };
-        p[2] = (SDL_FPoint){ cx - fx * s * 0.6f + fy * s, cy - fy * s * 0.6f + fx * s };
-        p[3] = p[0];
-        SDL_SetRenderDrawColor(ren, 255, 255, 255, on ? 255 : 140);
-        thick_lines(ren, p, 4, s * 0.25f + 1);
-    }
+    /* galka: podstawa + drazek (w spoczynku w domyslnym miejscu) */
+    TBtn base = g_tb[T_DPAD];
+    if (g_stick_on) { base.cx = g_sx; base.cy = g_sy; }
+    disc(ren, &base, 1.0f, 0, 200, 200, 200);
+    TBtn knob = { g_stick_on ? g_kx : base.cx, g_stick_on ? g_ky : base.cy, base.r * 0.48f };
+    SDL_SetTextureColorMod(g_disc, 235, 235, 245);
+    SDL_SetTextureAlphaMod(g_disc, g_stick_on ? 220 : 120);
+    { SDL_Rect q = { (int)(knob.cx - knob.r), (int)(knob.cy - knob.r), (int)(knob.r * 2), (int)(knob.r * 2) }; SDL_RenderCopy(ren, g_disc, NULL, &q); }
     static const uint32_t bit[T_N] = { 0, 1, 2, 4, 8, 16, 32, 64, 128 };
     for (int i = T_A; i < T_N; i++) {
         int on = (g_bits & bit[i]) != 0;

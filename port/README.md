@@ -38,7 +38,7 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 - Gra leży w publicznym folderze **`Games/Lomax`** (np. `/storage/emulated/0/Games/Lomax`) – można ją tam wgrać dowolnym menedżerem plików albo przez USB.
 - Przy pierwszym uruchomieniu aplikacja prosi o dostęp do plików (Android 11+: „Dostęp do wszystkich plików” w ustawieniach; Android 6–10: zwykłe pozwolenie). Folder `Games/Lomax` tworzy sama; jeśli gry w nim nie ma, pokazuje komunikat ze ścieżką.
 - Bez zgody na dostęp do plików gra uruchamia się z folderu aplikacji `Android/data/pl.herbaciarz.lomaxplus/files/lomaxplus/`.
-- Przyciski na ekranie w układzie PSX: krzyżak, ✕ ○ □ △, L, R, Select i Start (na dole, na środku). Po wciśnięciu przycisku na padzie (Bluetooth/USB) znikają; dotknięcie ekranu pokazuje je z powrotem.
+- Przyciski na ekranie w układzie PSX: **gałka** po lewej (pływająca – jej środek pojawia się tam, gdzie dotkniesz lewej części ekranu; działa analogowo i w 8 kierunkach), ✕ ○ □ △ po prawej, L, R, Select i Start (na dole, na środku). Po wciśnięciu przycisku na padzie (Bluetooth/USB) znikają; dotknięcie ekranu pokazuje je z powrotem.
 - Przycisk „wstecz” otwiera menu Lomax Plus.
 - Na ekranach dotykowych Switcha i Vity przyciski pojawiają się po pierwszym dotknięciu.
 

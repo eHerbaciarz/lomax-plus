@@ -62,6 +62,7 @@ void touch_init(int force);
 void touch_hide(void);
 int touch_enabled(void);
 uint32_t touch_bits(void);
+void touch_axes(int *x, int *y);
 
 static uint32_t sdl2vk(SDL_Keycode k)
 {
@@ -95,7 +96,7 @@ int host_poll(HostEvent *e)
     if (g_scr_i < g_nscr && host_ticks() >= g_scr[g_scr_i].t && g_scr[g_scr_i].down >= 2) {
         /* test dotyku: f = palec w dol (x,y w promilach), g = palec w gore */
         SDL_Event te; memset(&te, 0, sizeof te);
-        te.type = g_scr[g_scr_i].down == 2 ? SDL_FINGERDOWN : SDL_FINGERUP;
+        te.type = g_scr[g_scr_i].down == 2 ? SDL_FINGERDOWN : g_scr[g_scr_i].down == 4 ? SDL_FINGERMOTION : SDL_FINGERUP;
         te.tfinger.fingerId = 1;
         te.tfinger.x = (g_scr[g_scr_i].vk >> 12) / 1000.0f; te.tfinger.y = (g_scr[g_scr_i].vk & 0xfff) / 1000.0f;
         g_scr_i++;
@@ -305,6 +306,7 @@ int host_pad(uint32_t *b, int ax[6])
     if (!g_pad) {
         if (!touch_enabled()) return 0;
         for (int i = 0; i < 6; i++) ax[i] = 0;
+        touch_axes(&ax[0], &ax[1]);
         *b = touch_bits();
         return 1;
     }
@@ -344,7 +346,7 @@ void host_init(int argc, char **argv)
     while (sc && *sc && g_nscr < 64) {
         unsigned t, vk; char d;
         if (sscanf(sc, "%u:%c:%x", &t, &d, &vk) != 3) break;
-        g_scr[g_nscr].t = t; g_scr[g_nscr].down = d == 'd' ? 1 : d == 'f' ? 2 : d == 'g' ? 3 : 0; g_scr[g_nscr].vk = vk; g_nscr++;
+        g_scr[g_nscr].t = t; g_scr[g_nscr].down = d == 'd' ? 1 : d == 'f' ? 2 : d == 'g' ? 3 : d == 'm' ? 4 : 0; g_scr[g_nscr].vk = vk; g_nscr++;
         sc = strchr(sc, ','); if (sc) sc++;
     }
     if (getenv("LP_EXE")) g_exe_name = getenv("LP_EXE");
