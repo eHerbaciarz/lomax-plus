@@ -19,6 +19,7 @@ static int g_frames, g_fps_on;
 static u32 g_fps_t; static int g_fps_n, g_fps_val;
 
 int lp_mkdir(const char *p) { return mkdir(p, 0777); }
+static int console_free(void);
 
 /* ------------------------------------------------ czas */
 uint32_t host_ticks(void) { return (uint32_t)(osGetTime() - g_t0) + 1000; }
@@ -118,9 +119,9 @@ int host_pad(uint32_t *b, int ax[6])
 }
 
 /* ------------------------------------------------ obraz: gorny ekran RGB565, bufor obrocony (240 x 400) */
-static void top_fill_bars(u16 *fb, int x0, int w)
+static void fill_bars(u16 *fb, int sw, int x0, int w)
 {
-    for (int x = 0; x < 400; x++) if (x < x0 || x >= x0 + w) memset(fb + x * 240, 0, 240 * 2);
+    for (int x = 0; x < sw; x++) if (x < x0 || x >= x0 + w) memset(fb + x * 240, 0, 240 * 2);
 }
 static void frame_done(void)
 {
@@ -130,11 +131,14 @@ static void frame_done(void)
     g_frames++;
     g_fps_n++;
     u32 t = host_ticks();
-    if (t - g_fps_t >= 1000) { g_fps_val = g_fps_n; g_fps_n = 0; g_fps_t = t; if (g_fps_on) printf("\x1b[1;1HFPS: %2d  ", g_fps_val); }
+    if (t - g_fps_t >= 1000) { g_fps_val = g_fps_n; g_fps_n = 0; g_fps_t = t; if (g_fps_on && console_free()) printf("\x1b[1;1HFPS: %2d  ", g_fps_val); }
     audio_pump();
 }
 
 static int g_3d;
+static int g_scr_mode, g_bot_img, g_lcd;           /* tryb ekranow (z Lomax Plus), dolny pokazuje obraz */
+static char g_last_osd[64];
+static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch);
 static void set3d(int on) { if (on != g_3d) { gfxSet3D(on ? true : false); g_3d = on; } }
 
 /* ---- filtry na 3DS (obraz 1:1): ustawienia z menu Lomax Plus -> Grafika
@@ -159,15 +163,16 @@ static inline u16 soft565(u16 l, u16 c, u16 r)        /* 1:2:1 */
     return (u16)((R << 11) | (G << 5) | B);
 }
 
-static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch)
+static void draw_scr(gfxScreen_t scr, gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch)
 {
     u16 fw, fh;
-    u16 *fb = (u16 *)gfxGetFramebuffer(GFX_TOP, side, &fw, &fh);
+    u16 *fb = (u16 *)gfxGetFramebuffer(scr, side, &fw, &fh);
+    int SW = scr == GFX_TOP ? 400 : 320;
     if (h > 240) h = 240;
     int y0 = (240 - h) / 2;
-    int stretch = v_smooth || w > 400;               /* 424 (16:9) zawsze trzeba zmiescic w 400 */
-    int ow = stretch ? 400 : w, x0 = (400 - ow) / 2;
-    top_fill_bars(fb, x0, ow);
+    int stretch = v_smooth || w > SW;                /* za szeroki obraz zawsze zwezamy do ekranu */
+    int ow = stretch ? SW : w, x0 = (SW - ow) / 2;
+    fill_bars(fb, SW, x0, ow);
     int scan = v_filter == 1 || v_filter == 2, crt = v_filter == 2;
     uint32_t step = stretch ? (uint32_t)(((uint64_t)(w - 1) << 16) / (ow - 1)) : 0x10000;
     for (int x = 0; x < ow; x++) {
@@ -184,6 +189,51 @@ static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch
             *col-- = c;
         }
     }
+}
+
+static void draw16(gfx3dSide_t side, const uint16_t *px, int w, int h, int pitch)
+{
+    if (g_scr_mode == 2) { if (side == GFX_LEFT) draw_scr(GFX_BOTTOM, GFX_LEFT, px, w, h, pitch); }
+    else draw_scr(GFX_TOP, side, px, w, h, pitch);
+}
+
+/* ---- dwa ekrany: tryb z menu Lomax Plus (Grafika -> Ekran) */
+static void print_header(void)
+{
+    bool n3ds = false; APT_CheckNew3DS(&n3ds);
+    printf("\x1b[2;1HLomax Plus - %s\n", n3ds ? "New 3DS" : "3DS");
+    printf("Gra: sdmc:/3ds/lomaxplus/\n");
+    printf("Start: menu Lomax Plus\n");
+}
+static void console_redraw(void)
+{
+    consoleClear();
+    print_header();
+    if (g_last_osd[0]) printf("\x1b[28;1H%-39s", g_last_osd);
+}
+static int console_free(void) { return g_scr_mode != 2 && !g_bot_img; }
+
+int host_has_dual(void) { return 1; }
+void host_set_screen(int m)
+{
+    if (m < 0 || m > 2 || m == g_scr_mode) return;
+    int was = g_scr_mode;
+    g_scr_mode = m;
+    if (!g_lcd && gspLcdInit() == 0) g_lcd = 1;
+    if (g_lcd) {
+        GSPLCD_PowerOnBacklight(GSPLCD_SCREEN_BOTH);
+        if (m == 1) GSPLCD_PowerOffBacklight(GSPLCD_SCREEN_BOTTOM);
+        if (m == 2) GSPLCD_PowerOffBacklight(GSPLCD_SCREEN_TOP);
+    }
+    if (m == 2) { set3d(0); g_bot_img = 0; }
+    else if (was == 2 || g_bot_img) { g_bot_img = 0; console_redraw(); }
+}
+/* tryb podwojny: menu i okienka gry na dolnym ekranie; gdy ich nie ma - komunikaty i FPS */
+void host_bottom16(const uint16_t *px, int w, int h, int pitch, int used)
+{
+    if (g_scr_mode != 0) return;
+    if (used) { draw_scr(GFX_BOTTOM, GFX_LEFT, px, w, h, pitch); g_bot_img = 1; }
+    else if (g_bot_img) { g_bot_img = 0; console_redraw(); }
 }
 
 int host_present16(const uint16_t *px, int w, int h, int pitch)
@@ -222,7 +272,7 @@ void host_present(const uint32_t *px, int w, int h, int pitch)
 void host_osd(const char *s, int fps)
 {
     static char last[128];
-    if (fps >= 0) { if (fps != g_fps_on) { g_fps_on = fps; if (!fps) printf("\x1b[1;1H          "); } return; }
+    if (fps >= 0) { if (fps != g_fps_on) { g_fps_on = fps; if (!fps && console_free()) printf("\x1b[1;1H          "); } return; }
     if (!s || !strcmp(s, last)) return;
     snprintf(last, sizeof last, "%s", s);
     char a[64]; int j = 0;
@@ -240,7 +290,8 @@ void host_osd(const char *s, int fps)
         } else if ((*p & 0xf0) == 0xe0 && p[1] && p[2]) { p += 2; a[j++] = '?'; }
     }
     a[j] = 0;
-    printf("\x1b[28;1H%-39s", a);
+    snprintf(g_last_osd, sizeof g_last_osd, "%s", a);
+    if (console_free()) printf("\x1b[28;1H%-39s", a);
 }
 
 /* ------------------------------------------------ start */
@@ -263,6 +314,7 @@ void host_shutdown(void)
     lp_log("koniec: %llu instrukcji w %u ms, klatek %d, sterta goscia %u KB\n",
            (unsigned long long)cpu.icount, host_ticks() - 1000, g_frames, heap_used() / 1024);
     if (g_audio) { ndspExit(); g_audio = 0; }
+    if (g_lcd) { GSPLCD_PowerOnBacklight(GSPLCD_SCREEN_BOTH); gspLcdExit(); g_lcd = 0; }
     gfxExit();
 }
 
@@ -272,10 +324,7 @@ int main(int argc, char **argv)
     osSetSpeedupEnable(true);                  /* New 3DS: 804 MHz + L2 */
     gfxInit(GSP_RGB565_OES, GSP_RGB565_OES, false);
     consoleInit(GFX_BOTTOM, NULL);
-    bool n3ds = false; APT_CheckNew3DS(&n3ds);
-    printf("Lomax Plus - 3DS (%s)\n", n3ds ? "New 3DS" : "3DS");
-    printf("Gra: sdmc:/3ds/lomaxplus/\n");
-    printf("Start: menu Lomax Plus\n\n");
+    print_header();
     struct stat st;
     if (stat("sdmc:/3ds/lomaxplus/LOMAX.EXE", &st) != 0 && stat("sdmc:/3ds/lomaxplus/LOMAX_PLUS.EXE", &st) != 0) {
         printf("BRAK LOMAX.EXE w sdmc:/3ds/lomaxplus/\n\nSTART - wyjscie\n");

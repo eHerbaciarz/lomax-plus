@@ -22,7 +22,11 @@ void     host_osd(const char *utf8, int fps);
 float    host_stereo(void);
 int      host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, int pitch_px);
 /* ustawienia obrazu z Lomax Plus: filtr 0 brak 1 scanlines 2 CRT 3 Scale2x 4 ostre; wygladzanie; skala calkowita */
-void     host_set_video(int filter, int smooth, int ints);   /* tekst na ekranie (NULL = brak) */
+void     host_set_video(int filter, int smooth, int ints);
+/* dwa ekrany (3DS): tryb 0 oba (dolny: menu/okienka gdy uzyte), 1 tylko gorny, 2 tylko dolny */
+int      host_has_dual(void);
+void     host_set_screen(int mode);
+void     host_bottom16(const uint16_t *px, int w, int h, int pitch_px, int used);   /* tekst na ekranie (NULL = brak) */
 
 /* dzwiek: callback mieszajacy, stereo s16 */
 typedef void (*HostMixFn)(int16_t *out, int frames);

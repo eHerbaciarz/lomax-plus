@@ -21,7 +21,8 @@ Instalacja:
     83a7d4413ce950e9b5e96025bf1313c0 - wydanie angielskie
 
 NOWE w 0.6.6
-  - Tablica adresow dla portu na Switch / PS Vita / PC (folder port\ w repozytorium).
+  - Tablica adresow dla portu na Switch / PS Vita / 3DS / Android / PC (folder port\ w repozytorium).
+- Port na 3DS: w menu Grafika opcja Ekran (podwojny / tylko gora / tylko dol).
     W samej grze na Windows nic sie nie zmienia.
 
 NOWE w 0.6.5

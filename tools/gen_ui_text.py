@@ -38,6 +38,7 @@ ITEMS = [
  ('DOMYŚLNE', 'PAR DEFAUT', 'STANDARD', 'PREDEFINITI', 'PREDETERMINADO'),
  ('AUTOZAPIS', 'SAUV. AUTO', 'AUTOSPEICHER', 'AUTOSALVA', 'AUTOGUARDADO'),
  ('GŁOŚNOŚĆ MUZYKI', 'VOLUME MUSIQUE', 'MUSIKLAUTSTAERKE', 'VOLUME MUSICA', 'VOLUMEN MUSICA'),
+ ('EKRAN', 'ECRANS', 'BILDSCHIRM', 'SCHERMO', 'PANTALLA'),
 ]
 VALUES = {
  'yes':   ('TAK', 'OUI', 'JA', 'SI', 'SI'),
@@ -55,12 +56,15 @@ VALUES = {
  'press': ('WCIŚNIJ...', 'APPUYEZ...', 'DRUECKEN...', 'PREMI...', 'PULSA...'),
  'empty': ('PUSTY', 'VIDE', 'LEER', 'VUOTO', 'VACIA'),
  'used':  ('ZAJĘTY', 'OCCUPE', 'BELEGT', 'OCCUPATO', 'OCUPADA'),
+ 'sc0':   ('PODWÓJNY', 'DOUBLE', 'DOPPELT', 'DOPPIO', 'DOBLE'),
+ 'sc1':   ('TYLKO GÓRA', 'HAUT SEUL', 'NUR OBEN', 'SOLO SOPRA', 'SOLO ARRIBA'),
+ 'sc2':   ('TYLKO DÓŁ', 'BAS SEUL', 'NUR UNTEN', 'SOLO SOTTO', 'SOLO ABAJO'),
 }
 SONY = [('KWADRAT', 'KRZYŻYK', 'KÓŁKO', 'TRÓJKĄT'), ('CARRE', 'CROIX', 'ROND', 'TRIANGLE'),
         ('QUADRAT', 'KREUZ', 'KREIS', 'DREIECK'), ('QUADRATO', 'CROCE', 'CERCHIO', 'TRIANGOLO'),
         ('CUADRADO', 'CRUZ', 'CIRCULO', 'TRIANGULO')]
 # najdluzsze wartosci stojace przy danej etykiecie (kontrola szerokosci)
-WORST = {1: 5, 2: 2, 3: 7, 7: 10, 10: 13, 17: 10, 28: 11, 29: 2, 20: 9, 21: 9, 22: 9, 23: 9, 24: 9, 25: 9, 26: 9}
+WORST = {30: 11, 1: 5, 2: 2, 3: 7, 7: 10, 10: 13, 17: 10, 28: 11, 29: 2, 20: 9, 21: 9, 22: 9, 23: 9, 24: 9, 25: 9, 26: 9}
 
 def lit(s):
     b = s.encode('cp1250'); out = '"'; prev = False

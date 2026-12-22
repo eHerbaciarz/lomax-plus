@@ -37,6 +37,7 @@ const char *g_exe_name = "LOMAX_PLUS.EXE";
 static SDL_Window *g_win;
 static SDL_Renderer *g_ren;
 static SDL_Texture *g_tex;
+static SDL_Texture *g_btex; static int g_bused;    /* test dwoch ekranow (LP_DUAL) */
 static int g_tw, g_th;
 static uint8_t g_keys[256];
 static SDL_GameController *g_pad;
@@ -245,6 +246,7 @@ void host_present(const uint32_t *px, int w, int h, int pitch)
             SDL_SetTextureBlendMode(g_tex, SDL_BLENDMODE_NONE);
         }
     }
+    if (g_btex && g_bused) { SDL_Rect r = { ow - ow / 3 - 8, oh - oh * 3 / 8 - 8, ow / 3, oh * 3 / 8 }; SDL_RenderCopy(g_ren, g_btex, NULL, &r); }
     touch_draw(g_ren);
     SDL_RenderPresent(g_ren);
     g_frames++;
@@ -257,6 +259,16 @@ void host_present(const uint32_t *px, int w, int h, int pitch)
 }
 
 int host_present16(const uint16_t *px, int w, int h, int pitch) { (void)px; (void)w; (void)h; (void)pitch; return 0; }
+/* dwa ekrany - na PC tylko test (LP_DUAL=1): dolny ekran jako okienko w rogu */
+int host_has_dual(void) { return getenv("LP_DUAL") != NULL; }
+void host_set_screen(int m) { (void)m; }
+void host_bottom16(const uint16_t *px, int w, int h, int pitch, int used)
+{
+    g_bused = used;
+    if (!used || !g_ren) return;
+    if (!g_btex) g_btex = SDL_CreateTexture(g_ren, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
+    SDL_UpdateTexture(g_btex, NULL, px, pitch * 2);
+}
 
 /* 3D na PC/Switch/Vita: tylko test (LP_STEREO=0..1) jako anaglif czerwono-niebieski */
 int host_present_stereo16(const uint16_t *l, const uint16_t *r, int w, int h, int pitch)
@@ -368,7 +380,9 @@ void host_init(int argc, char **argv)
 #else
     if (getenv("LP_FULLSCREEN")) wf |= SDL_WINDOW_FULLSCREEN_DESKTOP; else wf |= SDL_WINDOW_RESIZABLE;
 #endif
-    g_win = SDL_CreateWindow("Lomax Plus", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_W, SCR_H, wf);
+    int ww = SCR_W, wh = SCR_H;
+    if (getenv("LP_WIN")) sscanf(getenv("LP_WIN"), "%dx%d", &ww, &wh);   /* test: np. ekran telefonu 2400x1080 */
+    g_win = SDL_CreateWindow("Lomax Plus", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ww, wh, wf);
     g_ren = SDL_CreateRenderer(g_win, -1, SDL_RENDERER_ACCELERATED | (getenv("LP_NOVSYNC") ? 0 : SDL_RENDERER_PRESENTVSYNC));
     if (!g_ren) g_ren = SDL_CreateRenderer(g_win, -1, 0);
     for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_IsGameController(i)) { g_pad = SDL_GameControllerOpen(i); break; }

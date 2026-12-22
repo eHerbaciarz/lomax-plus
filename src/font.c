@@ -391,26 +391,37 @@ int ui_text(int x, int y, const unsigned char *s) {
     return 1;
 }
 
+extern int g_port, g_screen, g_ui_used;
+extern void *g_ui_surf;
 void __cdecl box_present(void) {
     void *bb = USE_STRETCH ? STRETCHBUF : BACKBUF;
+    int xo = 0, sw = SCREEN_W;
     lw_ui_draw();
-    if (bb && box_on) darken(bb, box_x0, box_y0, box_x1, box_y1, 3);
+    /* 3DS, oba ekrany: menu i okienka gry na osobnej powierzchni 320x240 (dolny ekran) */
+    if (g_port == 3 && g_screen == 0 && g_ui_surf) {
+        g_ui_used = box_on || ui_on || dq_n;
+        if (g_ui_used) {
+            bb = g_ui_surf; xo = (SCREEN_W - 320) / 2; sw = 320;
+            unsigned fx[25]; zero(fx, sizeof fx); fx[0] = 100; fx[20] = 0x52cf;     /* szaroniebieskie tlo (RGB565): widac podswietlenie */
+            ((blt_t)VT(bb, 0x14))(bb, 0, 0, 0, 0x400 | 0x1000000, fx);   /* COLORFILL */
+        } else bb = 0;
+    }
+    if (bb && box_on) darken(bb, box_x0 - xo, box_y0, box_x1 - xo, box_y1, 3);
     if (bb && ui_on) {
         if (ui_h1 > ui_h0) {
-            darken(bb, ui_x0, ui_y0, ui_x1, ui_h0, 3);
-            darken(bb, ui_x0, ui_h0, ui_x1, ui_h1, 6);
-            darken(bb, ui_x0, ui_h1, ui_x1, ui_y1, 3);
-        } else darken(bb, ui_x0, ui_y0, ui_x1, ui_y1, 3);
+            darken(bb, ui_x0 - xo, ui_y0, ui_x1 - xo, ui_h0, 3);
+            darken(bb, ui_x0 - xo, ui_h0, ui_x1 - xo, ui_h1, 6);
+            darken(bb, ui_x0 - xo, ui_h1, ui_x1 - xo, ui_y1, 3);
+        } else darken(bb, ui_x0 - xo, ui_y0, ui_x1 - xo, ui_y1, 3);
     }
     ui_on = 0;
     if (bb) {
-        int sw = SCREEN_W;
         for (int k = 0; k < dq_n; k++) {
             unsigned *d = dq[k].d;
             void *src = (void *)d[5];
             if (!src) continue;
             int w = *(short *)((char *)d + 0xc), h = *(short *)((char *)d + 0xe);
-            int x = dq[k].x + *(short *)((char *)d + 0x10), y = dq[k].y + *(short *)((char *)d + 0x12);
+            int x = dq[k].x - xo + *(short *)((char *)d + 0x10), y = dq[k].y + *(short *)((char *)d + 0x12);
             int sr[4] = {0, 0, w, h}, dr[4] = {x, y, x + w, y + h};
             if (dr[0] < 0) { sr[0] -= dr[0]; dr[0] = 0; }
             if (dr[1] < 0) { sr[1] -= dr[1]; dr[1] = 0; }

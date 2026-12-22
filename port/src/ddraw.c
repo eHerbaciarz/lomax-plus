@@ -34,6 +34,7 @@ static int pal_used[MAXP];
 static uint32_t vt_dd, vt_surf, vt_pal, vt_clip;
 extern int g_desk_bpp;
 static int g_mode_w = 640, g_mode_h = 480, g_mode_bpp = 16;
+int dd_mode_bpp(void) { return g_mode_bpp; }
 static uint32_t g_primary;
 
 Surf *SF(uint32_t o) { int i = OBJ(o); return (i >= 0 && i < MAXS && g_s[i].used) ? &g_s[i] : NULL; }
@@ -49,6 +50,9 @@ static uint32_t surf_create(int w, int h, int bpp, uint32_t caps)
     s->obj = com_new(vt_surf, i);
     return s->obj;
 }
+
+uint32_t dd_new_surface(int w, int h, int bpp) { return surf_create(w, h, bpp, 0x40 | 0x800); }
+int dd_mode_bpp(void);
 
 static void fill_desc(Surf *s, uint32_t d)
 {

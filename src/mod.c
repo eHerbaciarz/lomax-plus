@@ -107,6 +107,10 @@ static void prof_set(const char *k, int v) { ((wpi_t)0x4551b7)(G_APP, 0, (const 
 int g_musvol = 10;
 void __cdecl music_set_volume(int v);
 int g_scale = 2, g_filter, g_smooth, g_fps, g_fs, g_pad, g_pause_inactive = 1, g_slot = 1, g_render, g_ints;
+/* port (Switch/Vita/3DS/Android): platforme ustawia port przez tablice LPPT; 3 = 3DS z dwoma ekranami.
+ * g_screen (3DS): 0 oba ekrany (menu i okienka na dolnym), 1 tylko gorny, 2 tylko dolny. */
+int g_port, g_screen, g_ui_used;
+void *g_ui_surf;
 static int g_fs_start;
 int g_props_page;
 static int g_fs_esc;   /* czytane przez hook okna Properties */
@@ -717,13 +721,14 @@ enum {
 int ui_box(int x0, int y0, int cols, int rows, int h0, int h1);
 int ui_text(int x, int y, const unsigned char *s);
 FN(BOOL, PostMessageA, (HWND, unsigned, unsigned, long));
-enum { U_RESUME, U_RATIO, U_SCALE, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_PAD, U_PAUSEI, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_KEYS, U_QUIT, U_GFX, U_BACK, U_RENDER, U_INTS, U_PADB, U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_AUTO, U_MUSVOL, U_N };
+enum { U_RESUME, U_RATIO, U_SCALE, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_PAD, U_PAUSEI, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_KEYS, U_QUIT, U_GFX, U_BACK, U_RENDER, U_INTS, U_PADB, U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_AUTO, U_MUSVOL, U_SCREEN, U_N };
 static const unsigned char page_main[] = {U_RESUME, U_GFX, U_PAD, U_PADB, U_PAUSEI, U_MUSVOL, U_LANG, U_SLOT, U_SAVE, U_LOAD, U_AUTO, U_KEYS, U_QUIT};
-static const unsigned char page_gfx[] = {U_RATIO, U_SCALE, U_INTS, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_RENDER, U_BACK};
+static const unsigned char page_gfx[] = {U_SCREEN, U_RATIO, U_SCALE, U_INTS, U_FILTER, U_SMOOTH, U_FPS, U_FS, U_RENDER, U_BACK};
 static const unsigned char page_pad[] = {U_B0, U_B1, U_B2, U_B3, U_B4, U_B5, U_B6, U_BDEF, U_BACK};
 static int ui_page;
-#define PAGE_N (ui_page == 2 ? (int)sizeof page_pad : ui_page ? (int)sizeof page_gfx : (int)sizeof page_main)
-#define PAGE_IT(k) (ui_page == 2 ? page_pad[k] : ui_page ? page_gfx[k] : page_main[k])
+#define GFX_SKIP (g_port != 3)       /* pozycja "Ekran" tylko na 3DS */
+#define PAGE_N (ui_page == 2 ? (int)sizeof page_pad : ui_page ? (int)sizeof page_gfx - GFX_SKIP : (int)sizeof page_main)
+#define PAGE_IT(k) (ui_page == 2 ? page_pad[k] : ui_page ? page_gfx[(k) + GFX_SKIP] : page_main[k])
 static int ui_wait = -1, ui_wait_rel; static DWORD ui_wait_t;
 #define ID_UI_OPEN  0x8080
 #define ID_UI_CLOSE 0x8081
@@ -755,6 +760,7 @@ static const char *ui_value(int i, int L, char *tmp) {
     case U_MUSVOL: SPRINTF(tmp, "%d", g_musvol); return tmp;
     case U_RENDER: return g_render == 3 ? "VULKAN" : g_render == 2 ? "OPENGL" : g_render ? "DIRECTDRAW" : "GDI";
     case U_INTS:   return g_ints ? ui_v_yes[L] : ui_v_no[L];
+    case U_SCREEN: return g_screen == 1 ? ui_v_sc1[L] : g_screen == 2 ? ui_v_sc2[L] : ui_v_sc0[L];
     case U_B0: case U_B1: case U_B2: case U_B3: case U_B4: case U_B5: case U_B6:
         if (ui_wait == i - U_B0) return ui_v_press[L];
         return btn_name(pad_btn(i - U_B0), L, tmp);
@@ -774,6 +780,7 @@ static void ui_do(int d) {
     case U_MUSVOL: if (d) { int v = g_musvol + (d < 0 ? -1 : 1); if (v < 0) v = 0; if (v > 10) v = 10; g_musvol = v; prof_set("MusicVolume", v); music_set_volume(v * 10); } break;
     case U_RENDER: post(ID_RGDI + (g_render + (d < 0 ? 3 : 1)) % 4); break;
     case U_INTS:   post(ID_INTS); break;
+    case U_SCREEN: g_screen = (g_screen + (d < 0 ? 2 : 1)) % 3; prof_set("Screen", g_screen); break;
     case U_B0: case U_B1: case U_B2: case U_B3: case U_B4: case U_B5: case U_B6:
         if (!d) { ui_wait = i - U_B0; ui_wait_rel = 0; ui_wait_t = p_GetTickCount() + 5000; } break;
     case U_BDEF:   if (!d) { for (int k = 0; k < PB_N; k++) g_pb[k] = -1; pad_save(); osdm(M_PADDEF); } break;
@@ -1020,6 +1027,7 @@ void __cdecl lw_init(void) {
     g_musvol = prof_get("MusicVolume", 10); if (g_musvol < 0 || g_musvol > 10) g_musvol = 10;
     g_render = prof_get("Render", 0); if (g_render < 0 || g_render > 3) g_render = 0;
     g_ints = prof_get("IntScale", 0) & 1;
+    g_screen = prof_get("Screen", 0); if (g_screen < 0 || g_screen > 2) g_screen = 0;
     g_fs_start = prof_get("Fullscreen", 0) & 1;
     { char k[8]; for (int i = 0; i < PB_N; i++) { SPRINTF(k, "PadB%d", i); g_pb[i] = prof_get(k, -1); if (g_pb[i] < -1 || g_pb[i] > 31) g_pb[i] = -1; } }
     apply_table(G_WIDE);

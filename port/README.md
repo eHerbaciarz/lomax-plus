@@ -24,7 +24,11 @@ Obsługiwane LOMAX.EXE: obie wersje z 1997-04-03 (polska i angielska). Zamiast L
 
 - Zalecany **New 3DS / New 2DS XL** (804 MHz). Na zwykłym 3DS gra może zwalniać.
 - Uruchamiaj przez Homebrew Launcher z przejęciem tytułu (przytrzymaj R przy starcie gry), żeby program dostał pełną pamięć (potrzebuje ok. 50 MB).
-- Obraz w trybie 16:10 (384×240) na górnym ekranie 400×240, bez skalowania. Dolny ekran: komunikaty Lomax Plus i FPS.
+- Obraz w trybie 16:10 (384×240) na górnym ekranie 400×240, bez skalowania.
+- **Ekran** (menu w grze → Grafika → Ekran, tylko na 3DS):
+  - **Podwójny** – gra na górnym ekranie, a menu Lomax Plus i okienka z podpowiedziami gry na dolnym (jak w ReClaw). Gdy nic tam nie ma, dolny ekran pokazuje komunikaty Lomax Plus i FPS.
+  - **Tylko góra** – dolny ekran jest wyłączany (podświetlenie), menu i okienka na górnym.
+  - **Tylko dół** – gra na dolnym ekranie (320×240; najlepiej z proporcjami 4:3), górny wyłączony, bez 3D.
 - Dźwięk wymaga zrzutu firmware DSP (`/3ds/dspfirm.cdc`, program DSP1).
 - Przyciski wg pozycji jak na PSX: B (dolny) – skok, Start – menu Lomax Plus.
 - **3D**: suwak 3D włącza głębię jak w ReClaw – tła chowają się w głąb ekranu, Lomax i przeciwnicy są na powierzchni, pierwszy plan i HUD wychodzą przed ekran. W pauzie (menu Lomax Plus) 3D się wyłącza.
