@@ -330,8 +330,10 @@ void __cdecl hint_draw(int *obj) {
     int dx = (SCREEN_W - 320) / 2;              /* 16:9: okienko na srodek */
     obj[0xf] += dx;
     int top = y0 + (rows * 16 - T) / 2;         /* gorna krawedz pierwszej linii */
+    /* waska plansza: text_draw przesuwa napisy ekranowe o -camx, a ramka stoi - odejmij to przesuniecie */
+    int cam = *(int *)(*(int *)0x498f1c + 4), sx = (obj[0x16] & 0xc0) && cam < 0 ? cam : 0;
     for (int k = 0; k < n; k++) {
-        text_draw(obj, (short)obj[0xf], (short)(top + 4 + k * HINT_STEP), s);
+        text_draw(obj, (short)(obj[0xf] + sx), (short)(top + 4 + k * HINT_STEP), s);
         while (*s++) ;
     }
     box_draw(obj, 0xc, rows);
