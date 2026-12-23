@@ -694,6 +694,7 @@ static void load_state_n(int n) {
     gather(ss_b);
     for (unsigned i = 0; i < ss_total; i++) if (ss_a[i] != ss_b[i]) ss_c[i] = ss_b[i];
     scatter(ss_c);
+    apply_table(G_WIDE);   /* stan mogl byc zapisany w innych proporcjach */
     int okd = INIT_DISPLAY(HWND_G, 1);
     lw_display_info("wczytanie stanu", okd);
     if (!okd) { ((BOOL (__stdcall *)(HWND))*(void **)0x5a8a30)(HWND_G); return; }
