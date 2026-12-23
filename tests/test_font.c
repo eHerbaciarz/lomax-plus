@@ -55,6 +55,20 @@ static void t_bez_przesuniecia(void) {   /* kamera na planszy: napisy ekranowe n
     ob_[0x16] = 0x40; static const int cam[] = {0, 1, 500, 9000};
     for (int i = 0; i < 4; i++) { MEM(int, 0x4f0004) = cam[i]; a_rys_n = 0; text_draw(ob_, 100, 50, (const unsigned char *)"A"); ROWNE(a_rys[0].x, 100); }
 }
+#if T_D
+static void t_waska_plansza(void) {      /* kamera < 0: plansza wezsza niz ekran stoi na srodku, napisy ekranowe razem z nia */
+    MEM(int, 0x4f0004) = -52; text_draw(ob_, 100, 50, (const unsigned char *)"A"); ROWNE(a_rys[0].x, 100);     /* obiekt planszy: przesuwa go juz kamera */
+    ob_[0x16] = 0x40; text_draw(ob_, 100, 50, (const unsigned char *)"A"); ROWNE(a_rys[1].x, 152);
+    ob_[0x16] = 0x80; ob_[6] = 0x4245f0; text_draw(ob_, 100, 50, (const unsigned char *)"A"); ROWNE(a_rys[2].x, 204);   /* KREDYTY do prawej krawedzi */
+}
+static void t_podpowiedz_waska(void) {
+    static const int fl[] = {0, 0x40, 0x80};
+    for (int i = 0; i < 3; i++) for (int cam = -52; cam < 0; cam += 13) {
+        przed(); podpowiedz(3); ob_[0x16] = fl[i]; MEM(int, 0x4f0004) = cam; hint_draw(ob_);
+        SPR(a_rys[0].x == box_x0 + 8, "flagi %#x, kamera %d: tekst od x=%d, ramka od x=%d", fl[i], cam, a_rys[0].x, box_x0);
+    }
+}
+#endif
 static void t_podpowiedz(void) {
     static const int wiersze[] = {0, 1, 1, 2, 2, 3, 4}; 
     for (int n = 1; n <= 6; n++) {
@@ -100,5 +114,9 @@ int main(void) {
     TEST(t_przyciemnienie, "podpowiedz: przyciemnia tylko okienko");
     TEST(t_przycinanie, "okienka przyciete do krawedzi obrazu");
     TEST(t_3ds, "3DS: okienko na dolnym ekranie");
+#if T_D
+    TEST(t_waska_plansza, "waska plansza: napisy ekranowe przesuniete razem z nia");
+    TEST(t_podpowiedz_waska, "waska plansza: tekst podpowiedzi zostaje w ramce");
+#endif
     return koniec();
 }

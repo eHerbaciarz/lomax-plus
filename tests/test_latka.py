@@ -10,6 +10,7 @@ except ImportError:
     sys.modules['pefile'] = types.ModuleType('pefile')   # build_patch_list go nie uzywa
 import lomax_wide, patch                                 # noqa: E402
 
+TRYB = '4:3'                       # ustawia uruchom.py
 RAW = 0x20000                      # rozmiar sekcji .lwide w pliku
 czytaj = lambda *p: open(os.path.join(ROOT, *p), 'rb').read()
 
@@ -148,6 +149,48 @@ class Latka43(unittest.TestCase):
         cel = lpp[:4] + hashlib.md5(wzor).digest() + lpp[20:24] + b'\1' + hashlib.md5(s).digest() + lpp[25 + n * 16:]
         self.assertEqual(patch.apply_lpp(s, cel), wzor)
         self.assertIn(lpp[4:20].hex(), czytaj('README.md').decode(), 'MD5 w README nieaktualne')
+
+
+def liczba(b):                     # wartosc z tabeli ze znakiem
+    return int.from_bytes(b, 'little', signed=True)
+
+
+class Latka169(unittest.TestCase):
+    def setUp(self):
+        if TRYB != '16:9':
+            self.skipTest('')
+        self.w = {va: (liczba(a), liczba(b)) for va, a, b, _ in TAB if len(a) in (2, 4)}
+
+    def szer(self, ins):           # wartosc 16:9 w instrukcji pod tym adresem
+        return next(self.w[v][1] for v in range(ins, ins + 10) if v in self.w)
+
+    def test_hud_169(self):
+        """16:9: HUD - srodek na srodku, prawa strona tak samo daleko od krawedzi jak w 4:3"""
+        for ins, x in {0x42a3ec: 190, 0x42a414: 185, 0x42a466: 236, 0x42a48e: 231, 0x42a568: 212, 0x42a59e: 212, 0x42a5e8: 182, 0x42a615: 242,
+                       0x42a4ce: 389, 0x42a503: 382, 0x42a647: 399, 0x4279c8: 212, 0x41d226: 208, 0x41d2a1: 110, 0x41cb22: 212, 0x41cf78: 212, 0x41d022: 212}.items():
+            self.assertEqual(self.szer(ins + 1), x, hex(ins))
+
+    def test_krawedz_169(self):
+        """16:9: przycinanie, aktywacja i pojawianie obiektow przesuniete do nowej krawedzi"""
+        nowe = {320: {424}, 160: {212}, 640: {848}, 352: {456}, 304: {408}, 350: {454}, 330: {434}, 360: {464}, 370: {474}, 520: {624}, -1600: {-2120}}
+        n = 0
+        for va, (a, b) in self.w.items():
+            if a in nowe and va not in range(0x42a390, 0x42a660):
+                self.assertIn(b, nowe[a], hex(va)); n += 1
+        self.assertGreater(n, 100)
+        for ins in (0x41acaa, 0x41adc8, 0x41aed1, 0x41afbe, 0x41b0ae, 0x41bad9, 0x41bbac, 0x41bc62, 0x428c99, 0x432ad9, 0x42758b):
+            self.assertGreater(self.szer(ins + 1), 424, f'{ins:#x}: obiekt pojawia sie na widoku')
+
+    def test_woda_169(self):
+        """16:9: woda siega do prawej krawedzi"""
+        for ins in (0x431e12, 0x431f79, 0x432024, 0x432098):
+            v = next(x for x in TAB if ins < x[0] < ins + 10)
+            self.assertGreaterEqual(liczba(v[2]) * 64, 424 + 63, hex(ins))
+
+    def test_3d_169(self):
+        """16:9: skala X obrazu 3D i viewport"""
+        f = {va: struct.unpack('<f', b)[0] for va, a, b, _ in TAB if va in (0x461be0, 0x406fa3)}
+        self.assertAlmostEqual(f[0x461be0], 320 / 424, 6); self.assertEqual(f[0x406fa3], 212.0)
 
 
 class Patch(unittest.TestCase):
