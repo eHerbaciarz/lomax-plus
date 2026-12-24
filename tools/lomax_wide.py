@@ -104,6 +104,9 @@ def build_patch_list(W):
     for va, x in ((0x42a4ce, 0x11d), (0x42a503, 0x116), (0x42a647, 0x127)):
         add([va], x, x + D, "HUD: prawa krawedz")
 
+    # --- v0.6.8: mapa świata - Zły Ed i jego drzewo tak samo daleko od prawej krawędzi jak w 4:3 ---
+    add([0x423f64], 0x118, 0x118 + D, "mapa świata: Zły Ed przy prawej krawędzi")
+
     # --- Mnożenie x*320 (lea r,[r+r*4]; shl r,6) -> imul eax,r,W ---
     def imul(src_modrm):
         return bytes([0x69, src_modrm]) + struct.pack("<I", W)

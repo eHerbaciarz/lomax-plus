@@ -22,7 +22,8 @@ Instalacja:
 
 NOWE w 0.6.8
 - 16:9 i 16:10: scena z mapa swiata po starcie gry (Lomax i Zly Ed)
-  bez czarnego pasa na dole ekranu.
+  bez czarnego pasa na dole ekranu, Zly Ed stoi
+  przy prawej krawedzi.
 
 NOWE w 0.6.7
 - Zapis stanu: stan zapisany w 16:9 albo 16:10 i wczytany w innych proporcjach
