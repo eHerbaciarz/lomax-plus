@@ -102,6 +102,19 @@ static void t_3ds(void) {   /* port 3DS, dwa ekrany: okienko na dolnym (320x240)
     surf_t *dol = S565(320, 240); g_port = 3; g_ui_surf = dol; podpowiedz(2); hint_draw(ob_); box_present();
     ROWNE(g_ui_used, 1); SPR(blty_n > 1 && blty[0].brak_d && blty[0].dst == dol, "brak czyszczenia dolnego ekranu"); ROWNE(tyl->blt, 0); ROWNE(blty[1].d[0], 48); ROWNE(((unsigned short *)tyl->px)[80 * T_W + 100], 0xffff);
 }
+static void t_mapa(void) {   /* mapa swiata: 186 linii grafiki; w trybach szerokich klatka zjezdza na dol, 4:3 i inne swiaty bez zmian */
+    static unsigned char cam[0x100]; unsigned short *p = (unsigned short *)tyl->px;
+    MEM(void *, 0x498f1c) = cam; MEM(short, cam + 0x42) = 1000; MEM(short, cam + 0xe) = 0; MEM(int, 0x4645c0) = 22;
+    for (int swiat = 5; swiat <= 6; swiat++) {
+        MEM(unsigned char, 0x46645a + 22 * 24) = swiat;
+        for (int y = 0; y < T_H; y++) for (int x = 0; x < T_W; x++) p[y * T_W + x] = y < 186 ? y + 1 : 0;
+        box_present(); int d = T_D && swiat == 6 ? 54 : 0, zle = 0;
+        for (int y = 0; y < T_H; y++) for (int x = 0; x < T_W; x++) zle += p[y * T_W + x] != (y >= d && y - d < 186 ? y - d + 1 : 0);
+        ROWNE(zle, 0);
+    }
+    MEM(short, cam + 0x42) = 1500; MEM(short, cam + 0xe) = 40; ROWNE(map_gap(), T_D ? 1 : 0);   /* poczatek sceny: mapa wypelnia ekran */
+    MEM(void *, 0x498f1c) = 0; ROWNE(map_gap(), 0); ROWNE(tyl->lock, 0);
+}
 int main(void) {
     mapuj();
     TEST(t_litery, "font: litery, cyfry, odstep 8 px");
@@ -113,6 +126,7 @@ int main(void) {
     TEST(t_tekst_nad_tlem, "podpowiedz: tekst nad przyciemnieniem");
     TEST(t_przyciemnienie, "podpowiedz: przyciemnia tylko okienko");
     TEST(t_przycinanie, "okienka przyciete do krawedzi obrazu");
+    TEST(t_mapa, "mapa swiata: bez czarnego pasa na dole");
     TEST(t_3ds, "3DS: okienko na dolnym ekranie");
 #if T_D
     TEST(t_waska_plansza, "waska plansza: napisy ekranowe przesuniete razem z nia");

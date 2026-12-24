@@ -1,7 +1,6 @@
 **Poprawki**
 
-- Zapis stanu: stan zapisany w 16:9 lub 16:10 i wczytany w innych proporcjach (np. 4:3) nie psuje już obrazu.
-- Okienka podpowiedzi: na planszach węższych niż ekran tekst zostaje w ramce.
+- 16:9 i 16:10: scena z mapą świata po starcie gry (Lomax i Zły Ed) nie ma już czarnego pasa na dole.
 
 Paczki nie zawierają gry. Potrzebujesz własnego `LOMAX.EXE` z 1997-04-03 (wydanie polskie lub angielskie).
 
@@ -12,8 +11,7 @@ Paczki nie zawierają gry. Potrzebujesz własnego `LOMAX.EXE` z 1997-04-03 (wyda
 
 **Fixes**
 
-- Save states: a state saved in 16:9 or 16:10 and loaded in another ratio (e.g. 4:3) no longer breaks the picture.
-- Hint boxes: on levels narrower than the screen the text now stays inside the frame.
+- 16:9 and 16:10: the world map scene after starting the game (Lomax and Evil Ed) no longer has a black bar at the bottom.
 
 The packages contain no game files. You need your own `LOMAX.EXE` dated 1997-04-03 (Polish or English release).
 

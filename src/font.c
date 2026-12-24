@@ -312,6 +312,45 @@ static void darken(void *surf, int x0, int y0, int x1, int y1, int mul) {
     ((unlock_t)VT(surf, 0x80))(surf, 0);
 }
 
+/* ---------------- mapa swiata bez czarnego pasa na dole ----------------
+ * MAP.WLD (Lomax i Zly Ed naprzeciwko siebie, gra oddala plansze): grafika mapy ma tylko 186 linii, a ekran 240,
+ * wiec im dalej kamera, tym szerszy czarny pas pod mapa (w oryginale tez). Warstwy nie da sie przewinac ponizej
+ * zera (zawija sie), dlatego w trybach szerokich gotowa klatka zjezdza w dol o wysokosc pasa; na gorze jest
+ * czarne niebo. 4:3 zostaje jak w oryginale. */
+#define WORLD_G   (*(unsigned char *)(0x46645a + *(int *)0x4645c0 * 24))
+#define W_MAP     6
+#define MAP_H     186
+int map_gap(void) {
+    int cam = *(int *)0x498f1c;                 /* glowna warstwa: +0xe przewiniecie Y, +0x42 skala (1000 = 1:1) */
+    if (!*(int *)0x5be800 || WORLD_G != W_MAP || !cam) return 0;
+    int z = *(short *)(cam + 0x42);
+    if (z < 1000 || z > 2500) return 0;
+    int gap = 240 - (MAP_H * z / 1000 - *(short *)(cam + 0xe));
+    return gap > 0 && gap <= 80 ? gap : 0;
+}
+static void map_down(void *surf) {
+    int gap = map_gap();
+    if (!gap) return;
+    unsigned char sd[0x6c]; zero(sd, sizeof sd); *(unsigned *)sd = 0x6c;
+    if (((lock_t)VT(surf, 0x64))(surf, 0, sd, 1, 0)) return;
+    unsigned char *p = *(unsigned char **)(sd + 0x24);
+    int pitch = *(int *)(sd + 0x10), n = *(int *)(sd + 0xc) * (*(int *)(sd + 0x54) / 8), h = *(int *)(sd + 8);
+    if (h > 240) h = 240;
+    for (int k = 0; k < 6; k++) {               /* kafle w skali sa zaokraglane: do 4 pustych linii wiecej */
+        unsigned char *r = p + (h - 1 - gap) * pitch; int i = 0;
+        while (i < n && !r[i]) i++;
+        if (i < n) break;
+        gap++;
+    }
+    for (int y = h - 1; y >= 0; y--) {
+        unsigned char *d = p + y * pitch, *s = d - gap * pitch;
+        int i = 0;
+        if (y >= gap) { for (; i + 4 <= n; i += 4) *(unsigned *)(d + i) = *(unsigned *)(s + i); for (; i < n; i++) d[i] = s[i]; }
+        else zero(d, n);
+    }
+    ((unlock_t)VT(surf, 0x80))(surf, 0);
+}
+
 /* ---------------- okienko podpowiedzi (FUN_00433df0) z wiekszym odstepem linii ---------------- */
 #define HINT_STEP 10      /* oryginal: 8 px */
 void __cdecl box_draw(int *obj, int cols, int rows);
@@ -398,6 +437,7 @@ extern void *g_ui_surf;
 void __cdecl box_present(void) {
     void *bb = USE_STRETCH ? STRETCHBUF : BACKBUF;
     int xo = 0, sw = SCREEN_W;
+    if (bb) map_down(bb);
     lw_ui_draw();
     /* 3DS, oba ekrany: menu i okienka gry na osobnej powierzchni 320x240 (dolny ekran) */
     if (g_port == 3 && g_screen == 0 && g_ui_surf) {
